@@ -1,8 +1,8 @@
 {
-  "versionCode": 3,
-  "versionName": "0.3",
-  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.3/GandalfTV-debug.apk",
-  "size": 7702942,
-  "sha256": "fd9b5c82067fd20b052359f7c096f5cc0b74bf186ef9fdd47b90e9295254b02c",
-  "notes": "Separa Filmes e Séries por tipo, adiciona busca e melhora o desempenho da navegação."
+  "versionCode": 4,
+  "versionName": "0.4",
+  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.4/GandalfTV-debug.apk",
+  "size": 7703814,
+  "sha256": "39423c2de1e088dfc4a998f166c5d034680f04293dfa6b5c76939af3024f5d9b",
+  "notes": "Melhora a navegação por categorias e adiciona atalho para busca com OK pressionado."
 }

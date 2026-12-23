@@ -33,6 +33,7 @@ class TvActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var sidePanel: View
     private lateinit var categoryTabs: RecyclerView
+    private lateinit var btnBuscar: Button
     private var tocandoAlgo = false
     private var ultimoVoltar = 0L
     private var todosCanais: List<Channel> = emptyList()
@@ -41,6 +42,7 @@ class TvActivity : AppCompatActivity() {
     private var adultoDesbloqueado = false
     private var dialogPinAberto = false
     private var categoriaAtual = "Todos"
+    private var okLongoConsumido = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +58,7 @@ class TvActivity : AppCompatActivity() {
         status = findViewById(R.id.statusText)
         sidePanel = findViewById(R.id.sidePanel)
         categoryTabs = findViewById(R.id.categoryTabs)
+        btnBuscar = findViewById(R.id.btnBuscar)
         channelList.layoutManager = ChannelListView.LayoutManagerCanais(this)
         channelList.setHasFixedSize(true)
         channelList.itemAnimator = null
@@ -66,7 +69,7 @@ class TvActivity : AppCompatActivity() {
         categoryTabs.setHasFixedSize(true)
         categoryTabs.itemAnimator = null
 
-        findViewById<Button>(R.id.btnBuscar).setOnClickListener { abrirBusca() }
+        btnBuscar.setOnClickListener { abrirBusca() }
 
         initPlayer()
         carregarLista()
@@ -275,6 +278,18 @@ class TvActivity : AppCompatActivity() {
         channelList.requestFocus()
     }
 
+    private fun focarBusca() {
+        sidePanel.visibility = View.VISIBLE
+        btnBuscar.requestFocus()
+    }
+
+    private fun ehOk(event: KeyEvent): Boolean =
+        event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+            event.keyCode == KeyEvent.KEYCODE_ENTER
+
+    private fun okPressionado(event: KeyEvent): Boolean =
+        ehOk(event) && (event.isLongPress || event.repeatCount > 0)
+
     private fun focoNoUltimoCanal(): Boolean {
         val adapter = channelList.adapter ?: return false
         val focused = channelList.focusedChild ?: return false
@@ -297,6 +312,15 @@ class TvActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_UP && ehOk(event) && okLongoConsumido) {
+            okLongoConsumido = false
+            return true
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && okPressionado(event)) {
+            okLongoConsumido = true
+            focarBusca()
+            return true
+        }
         if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_BACK) {
             processarVoltar()
             return true

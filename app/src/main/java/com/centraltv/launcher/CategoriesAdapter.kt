@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 
 class CategoriesAdapter(
     categoriasIniciais: List<String>,
+    private val selecionarAoFocar: Boolean = true,
     private val onClick: (String) -> Boolean
 ) : RecyclerView.Adapter<CategoriesAdapter.CategoryViewHolder>() {
 
@@ -30,8 +31,12 @@ class CategoriesAdapter(
         holder.itemView.setOnClickListener {
             tentarSelecionar(holder.bindingAdapterPosition)
         }
-        holder.itemView.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus) tentarSelecionar(holder.bindingAdapterPosition)
+        if (selecionarAoFocar) {
+            holder.itemView.setOnFocusChangeListener { _, hasFocus ->
+                if (hasFocus) tentarSelecionar(holder.bindingAdapterPosition)
+            }
+        } else {
+            holder.itemView.setOnFocusChangeListener(null)
         }
     }
 

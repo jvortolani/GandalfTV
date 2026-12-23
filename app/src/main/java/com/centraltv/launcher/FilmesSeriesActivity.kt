@@ -37,6 +37,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
     private lateinit var episodeTitle: TextView
     private lateinit var episodeInfo: TextView
     private lateinit var episodeStatus: TextView
+    private lateinit var btnBuscar: TextView
     private var todasMidias: List<Midia> = emptyList()
     private var midiasPorTipo: Map<String, List<Midia>> = emptyMap()
     private var midiasPorTipoCategoria: Map<String, Map<String, List<Midia>>> = emptyMap()
@@ -47,6 +48,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
     private var tipoAtual = TIPO_TODOS
     private var categoriaAtual = CATEGORIA_TODAS
     private var tocando = false
+    private var okLongoConsumido = false
 
     private data class Catalogo(
         val todas: List<Midia>,
@@ -75,6 +77,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
         episodeTitle = findViewById(R.id.episodeTitle)
         episodeInfo = findViewById(R.id.episodeInfo)
         episodeStatus = findViewById(R.id.episodeStatus)
+        btnBuscar = findViewById(R.id.btnBuscarMidia)
 
         tipoTabs.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
@@ -99,7 +102,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
         episodesList.setItemViewCacheSize(30)
         episodesList.isNestedScrollingEnabled = false
 
-        findViewById<TextView>(R.id.btnBuscarMidia).setOnClickListener { abrirBusca() }
+        btnBuscar.setOnClickListener { abrirBusca() }
 
         initPlayer()
         carregarMidias()
@@ -175,12 +178,15 @@ class FilmesSeriesActivity : AppCompatActivity() {
 
         midiaAdapter = MidiasAdapter { abrirMidia(it) }
         midiaGrid.adapter = midiaAdapter
-        tipoAdapter = CategoriesAdapter(TIPOS) { tipo ->
+        tipoAdapter = CategoriesAdapter(TIPOS, selecionarAoFocar = false) { tipo ->
             selecionarTipo(tipo)
             true
         }
         tipoTabs.adapter = tipoAdapter
-        categoriaAdapter = CategoriesAdapter(listOf(CATEGORIA_TODAS)) { categoria ->
+        categoriaAdapter = CategoriesAdapter(
+            listOf(CATEGORIA_TODAS),
+            selecionarAoFocar = false
+        ) { categoria ->
             filtrarCategoria(categoria)
             true
         }
@@ -336,7 +342,26 @@ class FilmesSeriesActivity : AppCompatActivity() {
         }
     }
 
+    private fun ehOk(event: KeyEvent): Boolean =
+        event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+            event.keyCode == KeyEvent.KEYCODE_ENTER
+
+    private fun okPressionado(event: KeyEvent): Boolean =
+        ehOk(event) && (event.isLongPress || event.repeatCount > 0)
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_UP && ehOk(event) && okLongoConsumido) {
+            okLongoConsumido = false
+            return true
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && okPressionado(event) &&
+            playerView.visibility != View.VISIBLE &&
+            episodesPanel.visibility != View.VISIBLE
+        ) {
+            okLongoConsumido = true
+            btnBuscar.requestFocus()
+            return true
+        }
         if (event.action == KeyEvent.ACTION_DOWN) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_BACK -> {
