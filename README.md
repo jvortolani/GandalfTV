@@ -18,6 +18,10 @@ gradle assembleDebug
 
 O APK é gerado em `app/build/outputs/apk/debug/app-debug.apk`.
 
+## Atualização automática
+
+`update.json` informa ao aplicativo a versão disponível, URL do APK, tamanho e SHA-256. Ao publicar uma versão nova, atualize `versionCode`/`versionName`, gere o APK, recalcule o hash, ajuste `update.json` e publique o APK na Release com o nome `GandalfTV-debug.apk`.
+
 Opcionalmente, defina `CENTRALTV_BUILD_DIR` para redirecionar a pasta de build:
 
 ```powershell

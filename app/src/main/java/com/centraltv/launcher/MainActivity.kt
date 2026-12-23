@@ -27,6 +27,7 @@ class MainActivity : AppCompatActivity() {
         appGrid = findViewById(R.id.appGrid)
         setupSidebar()
         loadApps()
+        UpdateChecker.verificar(this)
     }
 
     override fun onResume() {

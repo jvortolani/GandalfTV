@@ -29,6 +29,9 @@ class ConfigActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.btnAdicionarFonte).setOnClickListener { dialogNovaFonte() }
         findViewById<View>(R.id.btnSenhaAdulto).setOnClickListener { dialogSenhaAdulto() }
+        findViewById<View>(R.id.btnAtualizar).setOnClickListener {
+            UpdateChecker.verificar(this, forcar = true)
+        }
         findViewById<View>(R.id.btnConfigSistema).setOnClickListener {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }

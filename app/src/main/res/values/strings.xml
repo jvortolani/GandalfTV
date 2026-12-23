@@ -57,4 +57,13 @@
     <string name="episodios_erro">Não foi possível carregar os episódios.</string>
     <string name="episodios_info">%1$s • %2$d episódios</string>
     <string name="episodios_voltar">Voltar: retorna aos títulos</string>
+    <string name="verificar_atualizacao">Verificar atualização</string>
+    <string name="atualizacao_disponivel">Atualização disponível</string>
+    <string name="atualizacao_mensagem">A versão %1$s está disponível para instalação.</string>
+    <string name="atualizar_agora">Atualizar agora</string>
+    <string name="depois">Depois</string>
+    <string name="atualizacao_baixando">Baixando atualização…</string>
+    <string name="atualizacao_progresso">%1$d%% • %2$d MB de %3$d MB</string>
+    <string name="sem_atualizacao">O aplicativo já está atualizado.</string>
+    <string name="atualizacao_erro">Não foi possível verificar ou baixar a atualização.</string>
 </resources>
