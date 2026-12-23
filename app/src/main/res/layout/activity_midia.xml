@@ -29,6 +29,21 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/btnBuscarMidia"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/category_bg"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="10dp"
+                android:text="@string/buscar"
+                android:textColor="@color/text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:id="@+id/midiaStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -40,10 +55,17 @@
         </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/midiaTabs"
+            android:id="@+id/tipoTabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
+            android:clipToPadding="false" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/midiaTabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:clipToPadding="false" />
 
         <com.centraltv.launcher.ChannelListView

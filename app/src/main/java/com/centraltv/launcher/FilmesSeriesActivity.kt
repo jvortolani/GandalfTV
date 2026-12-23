@@ -1,11 +1,15 @@
 package com.centraltv.launcher
 
 import android.os.Bundle
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
+import android.view.WindowManager
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -24,6 +28,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
     private lateinit var playerView: PlayerView
     private lateinit var browser: View
     private lateinit var episodesPanel: View
+    private lateinit var tipoTabs: RecyclerView
     private lateinit var midiaTabs: RecyclerView
     private lateinit var midiaGrid: RecyclerView
     private lateinit var episodesList: RecyclerView
@@ -33,9 +38,21 @@ class FilmesSeriesActivity : AppCompatActivity() {
     private lateinit var episodeInfo: TextView
     private lateinit var episodeStatus: TextView
     private var todasMidias: List<Midia> = emptyList()
-    private var midiasPorCategoria: Map<String, List<Midia>> = emptyMap()
+    private var midiasPorTipo: Map<String, List<Midia>> = emptyMap()
+    private var midiasPorTipoCategoria: Map<String, Map<String, List<Midia>>> = emptyMap()
     private var serieAtual: Midia? = null
+    private var tipoAdapter: CategoriesAdapter? = null
+    private var categoriaAdapter: CategoriesAdapter? = null
+    private var midiaAdapter: MidiasAdapter? = null
+    private var tipoAtual = TIPO_TODOS
+    private var categoriaAtual = CATEGORIA_TODAS
     private var tocando = false
+
+    private data class Catalogo(
+        val todas: List<Midia>,
+        val porTipo: Map<String, List<Midia>>,
+        val porTipoCategoria: Map<String, Map<String, List<Midia>>>
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +66,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
         playerView = findViewById(R.id.midiaPlayer)
         browser = findViewById(R.id.midiaBrowser)
         episodesPanel = findViewById(R.id.episodesPanel)
+        tipoTabs = findViewById(R.id.tipoTabs)
         midiaTabs = findViewById(R.id.midiaTabs)
         midiaGrid = findViewById(R.id.midiaGrid)
         episodesList = findViewById(R.id.episodesList)
@@ -58,16 +76,30 @@ class FilmesSeriesActivity : AppCompatActivity() {
         episodeInfo = findViewById(R.id.episodeInfo)
         episodeStatus = findViewById(R.id.episodeStatus)
 
+        tipoTabs.layoutManager =
+            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        tipoTabs.setHasFixedSize(true)
+        tipoTabs.itemAnimator = null
         midiaTabs.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         midiaTabs.setHasFixedSize(true)
         midiaTabs.itemAnimator = null
-        midiaGrid.layoutManager = GridLayoutManager(this, 6)
+        midiaGrid.layoutManager = GridLayoutManager(this, 6).apply {
+            initialPrefetchItemCount = 18
+        }
+        midiaGrid.setHasFixedSize(true)
         midiaGrid.itemAnimator = null
         midiaGrid.setItemViewCacheSize(30)
-        episodesList.layoutManager = GridLayoutManager(this, 6)
+        midiaGrid.isNestedScrollingEnabled = false
+        episodesList.layoutManager = GridLayoutManager(this, 6).apply {
+            initialPrefetchItemCount = 18
+        }
+        episodesList.setHasFixedSize(true)
         episodesList.itemAnimator = null
         episodesList.setItemViewCacheSize(30)
+        episodesList.isNestedScrollingEnabled = false
+
+        findViewById<TextView>(R.id.btnBuscarMidia).setOnClickListener { abrirBusca() }
 
         initPlayer()
         carregarMidias()
@@ -94,7 +126,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
         status.setText(R.string.midia_carregando)
         thread {
             val result = runCatching {
-                FilmesSeriesLoader.carregar(this) { atual, total, itens ->
+                val midias = FilmesSeriesLoader.carregar(this) { atual, total, itens ->
                     runOnUiThread {
                         status.text = getString(
                             R.string.midia_carregando_fontes,
@@ -104,12 +136,11 @@ class FilmesSeriesActivity : AppCompatActivity() {
                         )
                     }
                 }
+                montarCatalogo(midias)
             }
             runOnUiThread {
-                result.onSuccess { midias ->
-                    todasMidias = midias
-                    montarCategorias()
-                    status.text = getString(R.string.midia_total, midias.size)
+                result.onSuccess { catalogo ->
+                    aplicarCatalogo(catalogo)
                     midiaGrid.requestFocus()
                 }.onFailure {
                     status.setText(R.string.midia_erro_lista)
@@ -118,31 +149,105 @@ class FilmesSeriesActivity : AppCompatActivity() {
         }
     }
 
-    private fun montarCategorias() {
-        midiasPorCategoria = todasMidias.groupBy { it.categoria }
-        val ordenadas = midiasPorCategoria.keys.sortedWith(
+    private fun montarCatalogo(midias: List<Midia>): Catalogo {
+        midias.forEach { it.tituloNormalizado }
+        val filmes = midias.filter { it.tipo == TipoMidia.FILME }
+        val series = midias.filter { it.tipo == TipoMidia.SERIE }
+        return Catalogo(
+            todas = midias,
+            porTipo = mapOf(
+                TIPO_TODOS to midias,
+                TIPO_FILMES to filmes,
+                TIPO_SERIES to series
+            ),
+            porTipoCategoria = mapOf(
+                TIPO_TODOS to midias.groupBy { it.categoria },
+                TIPO_FILMES to filmes.groupBy { it.categoria },
+                TIPO_SERIES to series.groupBy { it.categoria }
+            )
+        )
+    }
+
+    private fun aplicarCatalogo(catalogo: Catalogo) {
+        todasMidias = catalogo.todas
+        midiasPorTipo = catalogo.porTipo
+        midiasPorTipoCategoria = catalogo.porTipoCategoria
+
+        midiaAdapter = MidiasAdapter { abrirMidia(it) }
+        midiaGrid.adapter = midiaAdapter
+        tipoAdapter = CategoriesAdapter(TIPOS) { tipo ->
+            selecionarTipo(tipo)
+            true
+        }
+        tipoTabs.adapter = tipoAdapter
+        categoriaAdapter = CategoriesAdapter(listOf(CATEGORIA_TODAS)) { categoria ->
+            filtrarCategoria(categoria)
+            true
+        }
+        midiaTabs.adapter = categoriaAdapter
+        selecionarTipo(TIPO_TODOS)
+    }
+
+    private fun selecionarTipo(tipo: String) {
+        tipoAtual = tipo
+        categoriaAtual = CATEGORIA_TODAS
+        val ordenadas = midiasPorTipoCategoria[tipo].orEmpty().keys.sortedWith(
             compareBy<String> {
                 val pos = MidiaCategorias.ordem.indexOf(it)
                 if (pos >= 0) pos else MidiaCategorias.ordem.size
             }.thenBy { it }
         )
-        val abas = listOf("Todos", "Filmes", "Séries") + ordenadas
-        midiaTabs.adapter = CategoriesAdapter(abas) { categoria ->
-            filtrarCategoria(categoria)
-            true
-        }
-        filtrarCategoria("Todos")
+        categoriaAdapter?.submitList(listOf(CATEGORIA_TODAS) + ordenadas)
+        filtrarCategoria(CATEGORIA_TODAS)
     }
 
     private fun filtrarCategoria(categoria: String) {
-        val itens = when (categoria) {
-            "Todos" -> todasMidias
-            "Filmes" -> todasMidias.filter { it.tipo == TipoMidia.FILME }
-            "Séries" -> todasMidias.filter { it.tipo == TipoMidia.SERIE }
-            else -> midiasPorCategoria[categoria].orEmpty()
+        categoriaAtual = categoria
+        val itens = if (categoria == CATEGORIA_TODAS) {
+            midiasPorTipo[tipoAtual].orEmpty()
+        } else {
+            midiasPorTipoCategoria[tipoAtual].orEmpty()[categoria].orEmpty()
         }
-        midiaGrid.adapter = MidiasAdapter(itens) { abrirMidia(it) }
+        midiaAdapter?.submitList(itens)
         midiaGrid.scrollToPosition(0)
+        status.text = getString(R.string.midia_total, itens.size)
+    }
+
+    private fun abrirBusca() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.buscar_midia_hint)
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine()
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.buscar_midia_titulo)
+            .setView(input)
+            .setPositiveButton(R.string.buscar, null)
+            .setNegativeButton(R.string.cancelar, null)
+            .create()
+
+        dialog.setOnShowListener {
+            input.requestFocus()
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                dialog.dismiss()
+                buscarMidias(input.text.toString().trim())
+            }
+        }
+        dialog.show()
+    }
+
+    private fun buscarMidias(termo: String) {
+        if (termo.isEmpty()) {
+            filtrarCategoria(categoriaAtual)
+            return
+        }
+        val chave = M3uParser.normalizar(termo)
+        val resultados = todasMidias.filter { it.tituloNormalizado.contains(chave) }
+        midiaAdapter?.submitList(resultados)
+        midiaGrid.scrollToPosition(0)
+        status.text = getString(R.string.busca_midia_resultado, resultados.size)
+        midiaGrid.requestFocus()
     }
 
     private fun abrirMidia(midia: Midia) {
@@ -275,5 +380,13 @@ class FilmesSeriesActivity : AppCompatActivity() {
         super.onDestroy()
         player?.release()
         player = null
+    }
+
+    private companion object {
+        const val TIPO_TODOS = "Todos"
+        const val TIPO_FILMES = "Filmes"
+        const val TIPO_SERIES = "Séries"
+        const val CATEGORIA_TODAS = "Todas"
+        val TIPOS = listOf(TIPO_TODOS, TIPO_FILMES, TIPO_SERIES)
     }
 }

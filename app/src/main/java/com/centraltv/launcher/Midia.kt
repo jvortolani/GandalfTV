@@ -36,7 +36,11 @@ object MidiaCategorias {
 
     fun categoria(group: String): String {
         val bruto = group.split(';', ',').firstOrNull()?.trim().orEmpty()
-        var chave = M3uParser.normalizar(bruto)
+        return categoriaNormalizada(M3uParser.normalizar(bruto))
+    }
+
+    fun categoriaNormalizada(normalizado: String): String {
+        val chave = normalizado
             .removePrefix("filmes")
             .removePrefix("series")
             .trim()

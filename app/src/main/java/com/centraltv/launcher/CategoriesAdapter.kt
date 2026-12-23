@@ -7,10 +7,11 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
 class CategoriesAdapter(
-    private val categories: List<String>,
+    categoriasIniciais: List<String>,
     private val onClick: (String) -> Boolean
 ) : RecyclerView.Adapter<CategoriesAdapter.CategoryViewHolder>() {
 
+    private val categories = categoriasIniciais.toMutableList()
     var selectedPos = 0
 
     class CategoryViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -38,6 +39,13 @@ class CategoriesAdapter(
         if (pos >= 0 && pos != selectedPos && onClick(categories[pos])) {
             selecionar(pos)
         }
+    }
+
+    fun submitList(novas: List<String>) {
+        categories.clear()
+        categories.addAll(novas)
+        selectedPos = 0
+        notifyDataSetChanged()
     }
 
     fun selecionarCategoria(categoria: String) {

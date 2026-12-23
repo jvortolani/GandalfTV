@@ -53,6 +53,13 @@
     <string name="midia_erro_lista">Não foi possível carregar filmes e séries.</string>
     <string name="midia_erro">Não foi possível reproduzir este título.</string>
     <string name="midia_episodios">%1$d episódios</string>
+    <string name="tipo_filme">Filme</string>
+    <string name="tipo_serie">Série</string>
+    <string name="midia_info_episodios">%1$s • %2$d episódios</string>
+    <string name="midia_info_categoria">%1$s • %2$s</string>
+    <string name="buscar_midia_titulo">Buscar filme ou série</string>
+    <string name="buscar_midia_hint">Nome do filme ou série</string>
+    <string name="busca_midia_resultado">%1$d título(s) encontrado(s)</string>
     <string name="episodios_carregando">Buscando episódios…</string>
     <string name="episodios_erro">Não foi possível carregar os episódios.</string>
     <string name="episodios_info">%1$s • %2$d episódios</string>

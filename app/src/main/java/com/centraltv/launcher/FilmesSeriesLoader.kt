@@ -162,10 +162,11 @@ object FilmesSeriesLoader {
         val titulo = info.name.trim()
         if (titulo.isEmpty()) return
 
+        val grupoNormalizado = M3uParser.normalizar(info.group)
         val tipo = if (url.contains("/series/") ||
-            M3uParser.normalizar(info.group).startsWith("series")
+            grupoNormalizado.startsWith("series")
         ) TipoMidia.SERIE else TipoMidia.FILME
-        val categoria = MidiaCategorias.categoria(info.group)
+        val categoria = MidiaCategorias.categoriaNormalizada(grupoNormalizado)
 
         if (tipo == TipoMidia.FILME) {
             val chave = "F|$categoria|${M3uParser.normalizar(titulo)}"
