@@ -1,7 +1,7 @@
 {
   "versionCode": 2,
   "versionName": "0.2",
-  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/latest/download/GandalfTV-debug.apk",
+  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.2/GandalfTV-debug.apk",
   "size": 7695506,
   "sha256": "666e4d2e07e7e0cc3d5fbd28e6b9a334a049a268b84d04f12fdf54734459223b",
   "notes": "Adiciona verificação automática de atualização."
