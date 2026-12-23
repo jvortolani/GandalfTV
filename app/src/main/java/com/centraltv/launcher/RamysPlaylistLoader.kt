@@ -15,9 +15,9 @@ import java.util.zip.GZIPInputStream
 object RamysPlaylistLoader {
 
     private const val API_URL =
-        "https://api.github.com/repos/Ramys/Iptv-Brasil-2027/contents/"
+        "https://api.github.com/repos/jvortolani/GandalfTV/contents/playlists"
     private const val RAW_BASE =
-        "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/master/"
+        "https://raw.githubusercontent.com/jvortolani/GandalfTV/main/playlists/"
     private const val PREFS = "ramys_cache"
     private const val KEY_CACHE_FINGERPRINT = "cache_fingerprint"
     private const val CACHE_FILE = "ramys_canais_consolidado.m3u"

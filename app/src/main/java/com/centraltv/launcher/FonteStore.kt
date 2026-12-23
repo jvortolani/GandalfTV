@@ -16,9 +16,9 @@ object FonteStore {
     private const val PREFS = "gandalf_tv"
     private const val KEY_FONTES = "fontes"
     private const val KEY_FONTES_VERSION = "fontes_version"
-    private const val FONTES_VERSION = 4
+    private const val FONTES_VERSION = 5
     const val RAMYS_TODOS_ID = "ramys-todos-canais"
-    const val DEFAULT_URL = "https://github.com/Ramys/Iptv-Brasil-2027"
+    const val DEFAULT_URL = "https://github.com/jvortolani/GandalfTV"
     private const val IPTV_ORG_BR =
         "https://iptv-org.github.io/iptv/countries/br.m3u"
 
@@ -49,7 +49,7 @@ object FonteStore {
     }
 
     private fun fontesRepositorio() = listOf(
-        Fonte(RAMYS_TODOS_ID, "IPTV Brasil 2027 — Todos os canais", DEFAULT_URL, true)
+        Fonte(RAMYS_TODOS_ID, "GandalfTV — Todos os canais", DEFAULT_URL, true)
     )
 
     private fun migrarFontes(ctx: Context, fontes: List<Fonte>): List<Fonte> {
