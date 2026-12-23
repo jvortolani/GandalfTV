@@ -27,4 +27,4 @@ gradle assembleDebug
 
 ## Observação sobre playlists
 
-Os arquivos em `playlists/` são snapshots independentes para evitar dependência direta do repositório de terceiros. Depois que o repositório público for criado, as URLs internas do app devem ser alteradas para apontar para as cópias locais/publicadas.
+Os arquivos em `playlists/` são snapshots independentes hospedados neste repositório. O aplicativo baixa essas cópias por `raw.githubusercontent.com` e consulta a pasta `playlists/` pela API do GitHub para detectar alterações sem depender do repositório de terceiros.
