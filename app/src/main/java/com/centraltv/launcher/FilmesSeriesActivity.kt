@@ -11,10 +11,15 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -54,6 +59,12 @@ class FilmesSeriesActivity : AppCompatActivity() {
         val todas: List<Midia>,
         val porTipo: Map<String, List<Midia>>,
         val porTipoCategoria: Map<String, Map<String, List<Midia>>>
+    )
+
+    private data class Trilha(
+        val grupo: TrackGroup,
+        val indice: Int,
+        val titulo: String
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -342,6 +353,148 @@ class FilmesSeriesActivity : AppCompatActivity() {
         }
     }
 
+    private fun abrirOpcoesPlayer() {
+        val itens = arrayOf(
+            getString(R.string.player_audio),
+            getString(R.string.player_legendas),
+            getString(R.string.player_velocidade),
+            getString(R.string.player_tela)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.player_opcoes)
+            .setItems(itens) { _, pos ->
+                when (pos) {
+                    0 -> escolherAudio()
+                    1 -> escolherLegenda()
+                    2 -> escolherVelocidade()
+                    3 -> escolherTela()
+                }
+            }
+            .show()
+    }
+
+    private fun trilhas(tipo: Int): List<Trilha> {
+        val playerAtual = player ?: return emptyList()
+        return playerAtual.currentTracks.groups.flatMap { grupo ->
+            if (grupo.type != tipo) {
+                emptyList()
+            } else {
+                (0 until grupo.length).mapNotNull { indice ->
+                    if (!grupo.isTrackSupported(indice)) {
+                        null
+                    } else {
+                        Trilha(
+                            grupo.mediaTrackGroup,
+                            indice,
+                            descricaoTrilha(
+                                grupo.getTrackFormat(indice),
+                                grupo.isTrackSelected(indice)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun descricaoTrilha(formato: Format, selecionada: Boolean): String {
+        val base = formato.label?.takeIf { it.isNotBlank() }
+            ?: formato.language?.takeIf { it.isNotBlank() }
+            ?: formato.id?.takeIf { it.isNotBlank() }
+            ?: getString(R.string.player_trilha)
+        val detalhes = mutableListOf<String>()
+        formato.language?.takeIf { it.isNotBlank() && !base.contains(it, true) }
+            ?.let { detalhes.add(it) }
+        if (formato.channelCount > 0) detalhes.add("${formato.channelCount}ch")
+        if (formato.bitrate > 0) detalhes.add("${formato.bitrate / 1000}kbps")
+        val titulo = if (detalhes.isEmpty()) base else "$base • ${detalhes.joinToString(" • ")}"
+        return if (selecionada) "$titulo • ${getString(R.string.player_atual)}" else titulo
+    }
+
+    private fun aplicarTrilha(tipo: Int, trilha: Trilha?) {
+        val playerAtual = player ?: return
+        val parametros = playerAtual.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(tipo, false)
+        if (trilha == null) {
+            parametros.clearOverridesOfType(tipo)
+        } else {
+            parametros.setOverrideForType(
+                TrackSelectionOverride(trilha.grupo, listOf(trilha.indice))
+            )
+        }
+        playerAtual.trackSelectionParameters = parametros.build()
+    }
+
+    private fun escolherAudio() {
+        val trilhas = trilhas(C.TRACK_TYPE_AUDIO)
+        if (trilhas.isEmpty()) {
+            Toast.makeText(this, R.string.player_sem_audio, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val itens = (listOf(getString(R.string.player_padrao)) + trilhas.map { it.titulo })
+            .toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.player_audio)
+            .setItems(itens) { _, pos ->
+                aplicarTrilha(C.TRACK_TYPE_AUDIO, if (pos == 0) null else trilhas[pos - 1])
+            }
+            .show()
+    }
+
+    private fun escolherLegenda() {
+        val trilhas = trilhas(C.TRACK_TYPE_TEXT)
+        if (trilhas.isEmpty()) {
+            Toast.makeText(this, R.string.player_sem_legendas, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val itens = (listOf(getString(R.string.player_desativadas)) + trilhas.map { it.titulo })
+            .toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.player_legendas)
+            .setItems(itens) { _, pos ->
+                val playerAtual = player ?: return@setItems
+                val parametros = playerAtual.trackSelectionParameters.buildUpon()
+                if (pos == 0) {
+                    parametros.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                } else {
+                    val trilha = trilhas[pos - 1]
+                    parametros
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                        .setOverrideForType(
+                            TrackSelectionOverride(trilha.grupo, listOf(trilha.indice))
+                        )
+                }
+                playerAtual.trackSelectionParameters = parametros.build()
+            }
+            .show()
+    }
+
+    private fun escolherVelocidade() {
+        val velocidades = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+        val itens = velocidades.map { "${it}×" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.player_velocidade)
+            .setItems(itens) { _, pos -> player?.setPlaybackSpeed(velocidades[pos]) }
+            .show()
+    }
+
+    private fun escolherTela() {
+        val modos = listOf(
+            AspectRatioFrameLayout.RESIZE_MODE_FIT,
+            AspectRatioFrameLayout.RESIZE_MODE_FILL,
+            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        )
+        val itens = arrayOf(
+            getString(R.string.player_ajustar),
+            getString(R.string.player_preencher),
+            getString(R.string.player_zoom)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.player_tela)
+            .setItems(itens) { _, pos -> playerView.resizeMode = modos[pos] }
+            .show()
+    }
+
     private fun ehOk(event: KeyEvent): Boolean =
         event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
             event.keyCode == KeyEvent.KEYCODE_ENTER
@@ -350,16 +503,28 @@ class FilmesSeriesActivity : AppCompatActivity() {
         ehOk(event) && (event.isLongPress || event.repeatCount > 0)
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_UP && ehOk(event) && okLongoConsumido) {
-            okLongoConsumido = false
+        if (event.action == KeyEvent.ACTION_UP && ehOk(event)) {
+            if (okLongoConsumido) {
+                okLongoConsumido = false
+                return true
+            }
+            if (playerView.visibility == View.VISIBLE) {
+                player?.playWhenReady = player?.playWhenReady != true
+                return true
+            }
+        }
+        if (event.action == KeyEvent.ACTION_DOWN && okPressionado(event)) {
+            okLongoConsumido = true
+            if (playerView.visibility == View.VISIBLE) {
+                abrirOpcoesPlayer()
+            } else if (episodesPanel.visibility != View.VISIBLE) {
+                btnBuscar.requestFocus()
+            }
             return true
         }
-        if (event.action == KeyEvent.ACTION_DOWN && okPressionado(event) &&
-            playerView.visibility != View.VISIBLE &&
-            episodesPanel.visibility != View.VISIBLE
+        if (event.action == KeyEvent.ACTION_DOWN && ehOk(event) &&
+            playerView.visibility == View.VISIBLE
         ) {
-            okLongoConsumido = true
-            btnBuscar.requestFocus()
             return true
         }
         if (event.action == KeyEvent.ACTION_DOWN) {
@@ -371,6 +536,12 @@ class FilmesSeriesActivity : AppCompatActivity() {
                         else -> finish()
                     }
                     return true
+                }
+                KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> {
+                    if (playerView.visibility == View.VISIBLE) {
+                        abrirOpcoesPlayer()
+                        return true
+                    }
                 }
                 KeyEvent.KEYCODE_DPAD_RIGHT -> {
                     if (playerView.visibility == View.VISIBLE) {

@@ -73,4 +73,18 @@
     <string name="atualizacao_progresso">%1$d%% • %2$d MB de %3$d MB</string>
     <string name="sem_atualizacao">O aplicativo já está atualizado.</string>
     <string name="atualizacao_erro">Não foi possível verificar ou baixar a atualização.</string>
+    <string name="player_opcoes">Opções do player</string>
+    <string name="player_audio">Áudio</string>
+    <string name="player_legendas">Legendas</string>
+    <string name="player_velocidade">Velocidade</string>
+    <string name="player_tela">Tela</string>
+    <string name="player_padrao">Padrão</string>
+    <string name="player_desativadas">Desativadas</string>
+    <string name="player_atual">atual</string>
+    <string name="player_trilha">Trilha</string>
+    <string name="player_sem_audio">Nenhuma faixa de áudio adicional encontrada.</string>
+    <string name="player_sem_legendas">Nenhuma legenda embutida encontrada.</string>
+    <string name="player_ajustar">Ajustar</string>
+    <string name="player_preencher">Preencher</string>
+    <string name="player_zoom">Zoom</string>
 </resources>
