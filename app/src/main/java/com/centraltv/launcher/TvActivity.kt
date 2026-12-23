@@ -1,0 +1,346 @@
+package com.centraltv.launcher
+
+import android.os.Bundle
+import android.text.InputFilter
+import android.text.InputType
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.zip.GZIPInputStream
+import kotlin.concurrent.thread
+
+class TvActivity : AppCompatActivity() {
+
+    private var player: ExoPlayer? = null
+    private lateinit var playerView: PlayerView
+    private lateinit var channelList: RecyclerView
+    private lateinit var status: TextView
+    private lateinit var sidePanel: View
+    private lateinit var categoryTabs: RecyclerView
+    private var tocandoAlgo = false
+    private var ultimoVoltar = 0L
+    private var todosCanais: List<Channel> = emptyList()
+    private var canaisPorCategoria: Map<String, List<Channel>> = emptyMap()
+    private var canaisSemAdulto: List<Channel> = emptyList()
+    private var adultoDesbloqueado = false
+    private var dialogPinAberto = false
+    private var categoriaAtual = "Todos"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_tv)
+
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+
+        playerView = findViewById(R.id.playerView)
+        channelList = findViewById(R.id.channelList)
+        status = findViewById(R.id.statusText)
+        sidePanel = findViewById(R.id.sidePanel)
+        categoryTabs = findViewById(R.id.categoryTabs)
+        channelList.layoutManager = ChannelListView.LayoutManagerCanais(this)
+        channelList.setHasFixedSize(true)
+        channelList.itemAnimator = null
+        channelList.setItemViewCacheSize(25)
+        channelList.isNestedScrollingEnabled = false
+        categoryTabs.layoutManager =
+            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        categoryTabs.setHasFixedSize(true)
+        categoryTabs.itemAnimator = null
+
+        findViewById<Button>(R.id.btnBuscar).setOnClickListener { abrirBusca() }
+
+        initPlayer()
+        carregarLista()
+    }
+
+    private fun abrirBusca() {
+        val input = EditText(this).apply {
+            hint = getString(R.string.buscar_hint)
+            inputType = InputType.TYPE_CLASS_TEXT
+            setSingleLine()
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.buscar_titulo)
+            .setView(input)
+            .setPositiveButton(R.string.buscar, null)
+            .setNegativeButton(R.string.cancelar, null)
+            .create()
+
+        dialog.setOnShowListener {
+            input.requestFocus()
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                dialog.dismiss()
+                buscarCanais(input.text.toString().trim())
+            }
+        }
+        dialog.show()
+    }
+
+    private fun buscarCanais(termo: String) {
+        if (termo.isEmpty()) {
+            filtrarCategoria(categoriaAtual)
+            return
+        }
+        val chave = M3uParser.normalizar(termo)
+        val base = if (adultoDesbloqueado) todosCanais else canaisSemAdulto
+        val resultados = base
+            .filter { it.nomeNormalizado.contains(chave) }
+            .sortedBy { it.nomeNormalizado }
+        channelList.adapter = ChannelsAdapter(resultados) { tocar(it) }
+        channelList.requestFocus()
+        Toast.makeText(
+            this,
+            getString(R.string.busca_resultado, resultados.size),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun initPlayer() {
+        player = ExoPlayer.Builder(this).build().also {
+            playerView.player = it
+            it.playWhenReady = true
+            it.addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    Toast.makeText(this@TvActivity, R.string.canal_erro, Toast.LENGTH_SHORT).show()
+                }
+            })
+        }
+    }
+
+    private fun carregarLista() {
+        val fonte = FonteStore.fonteAtiva(this)
+        status.visibility = View.VISIBLE
+        status.setText(R.string.carregando)
+        thread {
+            val result = runCatching {
+                if (fonte.id == FonteStore.RAMYS_TODOS_ID) {
+                    RamysPlaylistLoader.carregar(this) { atual, total ->
+                        runOnUiThread {
+                            status.text = getString(R.string.carregando_fontes, atual, total)
+                        }
+                    }
+                } else {
+                    val conn = URL(fonte.url).openConnection() as HttpURLConnection
+                    conn.connectTimeout = 15000
+                    conn.readTimeout = 30000
+                    conn.setRequestProperty("Accept-Encoding", "gzip")
+                    streamResposta(conn).bufferedReader(Charsets.UTF_8).use {
+                        M3uParser.parse(it)
+                    }
+                }
+            }
+
+            result.onSuccess { canais ->
+                // Pré-computa chaves de busca/ordenação e categorias
+                // fora da thread de UI para não travar a tela.
+                canais.forEach { it.nomeNormalizado; it.categoria }
+            }
+
+            runOnUiThread {
+                result.onSuccess { canais ->
+                    if (canais.isEmpty()) {
+                        status.setText(R.string.lista_vazia)
+                    } else {
+                        status.visibility = View.GONE
+                        todosCanais = canais
+                        montarCategorias()
+                        channelList.requestFocus()
+                    }
+                }.onFailure {
+                    status.setText(R.string.lista_erro)
+                }
+            }
+        }
+    }
+
+    private fun streamResposta(conn: HttpURLConnection): InputStream {
+        val stream = conn.inputStream
+        val encoding = conn.getHeaderField("Content-Encoding").orEmpty()
+        return if (encoding.contains("gzip", ignoreCase = true)) GZIPInputStream(stream) else stream
+    }
+
+    private fun montarCategorias() {
+        canaisPorCategoria = todosCanais.groupBy { it.categoria }
+        canaisSemAdulto = todosCanais.filterNot { it.categoria == "Adulto" }
+        val presentes = canaisPorCategoria.keys.toList()
+        val ordenadas = presentes.sortedWith(
+            compareBy<String> {
+                val pos = M3uParser.ordemCategorias.indexOf(it)
+                if (pos >= 0) pos else M3uParser.ordemCategorias.size
+            }.thenBy { it }
+        )
+        val abas = listOf("Todos") + ordenadas
+        categoryTabs.adapter = CategoriesAdapter(abas) { selecionarCategoria(it) }
+        filtrarCategoria("Todos")
+    }
+
+    private fun selecionarCategoria(categoria: String): Boolean {
+        if (categoria == "Adulto" && !adultoDesbloqueado) {
+            pedirPinAdulto()
+            return false
+        }
+        filtrarCategoria(categoria)
+        return true
+    }
+
+    private fun filtrarCategoria(categoria: String) {
+        categoriaAtual = categoria
+        val canais = when {
+            categoria == "Todos" && adultoDesbloqueado -> todosCanais
+            categoria == "Todos" -> canaisSemAdulto
+            else -> canaisPorCategoria[categoria].orEmpty()
+        }.sortedBy { it.nomeNormalizado }
+        channelList.adapter = ChannelsAdapter(canais) { tocar(it) }
+    }
+
+    private fun pedirPinAdulto() {
+        if (dialogPinAberto) return
+        dialogPinAberto = true
+
+        val input = EditText(this).apply {
+            hint = getString(R.string.pin_adulto_hint)
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            filters = arrayOf(InputFilter.LengthFilter(4))
+            setSingleLine()
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.pin_adulto_titulo)
+            .setMessage(R.string.pin_adulto_mensagem)
+            .setView(input)
+            .setPositiveButton(R.string.desbloquear, null)
+            .setNegativeButton(R.string.cancelar, null)
+            .create()
+
+        dialog.setOnShowListener {
+            input.requestFocus()
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val pin = input.text.toString()
+                if (ParentalControl.pinCorreto(this, pin)) {
+                    adultoDesbloqueado = true
+                    dialog.dismiss()
+                    (categoryTabs.adapter as? CategoriesAdapter)?.selecionarCategoria("Adulto")
+                    filtrarCategoria("Adulto")
+                } else {
+                    input.setText("")
+                    input.error = getString(R.string.pin_incorreto)
+                }
+            }
+        }
+        dialog.setOnDismissListener { dialogPinAberto = false }
+        dialog.show()
+    }
+
+    private fun tocar(channel: Channel) {
+        if (channel.categoria == "Adulto" && !adultoDesbloqueado) {
+            mostrarLista()
+            pedirPinAdulto()
+            return
+        }
+        player?.apply {
+            setMediaItem(MediaItem.fromUri(channel.url))
+            prepare()
+            play()
+        }
+        tocandoAlgo = true
+        esconderLista()
+    }
+
+    private fun esconderLista() {
+        sidePanel.visibility = View.GONE
+    }
+
+    private fun mostrarLista() {
+        sidePanel.visibility = View.VISIBLE
+        channelList.requestFocus()
+    }
+
+    private fun focoNoUltimoCanal(): Boolean {
+        val adapter = channelList.adapter ?: return false
+        val focused = channelList.focusedChild ?: return false
+        return channelList.getChildAdapterPosition(focused) == adapter.itemCount - 1
+    }
+
+    private fun noFimDaLista(): Boolean {
+        if (focoNoUltimoCanal()) return true
+        // Caso o foco esteja no próprio RecyclerView (sem item filho),
+        // trava apenas se a lista não puder mais rolar para baixo.
+        if (channelList.isFocused && !channelList.canScrollVertically(1)) return true
+        // Último item visível e sem scroll restante: foco não sai da lista.
+        val lm = channelList.layoutManager as? LinearLayoutManager ?: return false
+        val count = channelList.adapter?.itemCount ?: 0
+        return count > 0 &&
+            lm.findLastVisibleItemPosition() >= count - 1 &&
+            !channelList.canScrollVertically(1) &&
+            channelList.focusedChild != null &&
+            channelList.getChildAdapterPosition(channelList.focusedChild!!) == RecyclerView.NO_POSITION
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_BACK) {
+            processarVoltar()
+            return true
+        }
+        if (event.action == KeyEvent.ACTION_DOWN &&
+            event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN &&
+            channelList.hasFocus() && noFimDaLista()
+        ) {
+            return true
+        }
+        if (sidePanel.visibility == View.GONE && event.action == KeyEvent.ACTION_DOWN) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    mostrarLista()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun processarVoltar() {
+        val agora = System.currentTimeMillis()
+        if (agora - ultimoVoltar < 2000) {
+            finish()
+            return
+        }
+        ultimoVoltar = agora
+        if (tocandoAlgo) {
+            if (sidePanel.visibility == View.VISIBLE) esconderLista() else mostrarLista()
+        }
+        Toast.makeText(this, R.string.aviso_sair, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        player?.pause()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        player?.release()
+        player = null
+    }
+}

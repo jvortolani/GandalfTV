@@ -1,0 +1,25 @@
+# Android/Gradle
+.gradle/
+build/
+app/build/
+.cxx/
+captures/
+local.properties
+*.keystore
+*.jks
+
+# IDE
+.idea/
+*.iml
+
+# Arquivos locais de release
+release/
+*.apk
+
+# Arquivos locais/assistente
+AGENTS.md
+build-e-instala.bat
+
+# Sistema
+.DS_Store
+Thumbs.db

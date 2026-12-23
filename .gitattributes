@@ -1,0 +1,3 @@
+# Preservar playlists exatamente como foram baixadas
+*.m3u8 -text
+*.apk -text
