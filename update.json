@@ -1,8 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "0.6",
-  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.6/GandalfTV-debug.apk",
-  "size": 7758000,
-  "sha256": "2995f30d71c08cfb7b373608bb3ea7ca86fcb5f1cfdef5eb0a99c01831d47887",
-  "notes": "Detalhes do título com sinopse, elenco e diretor via API do provedor; opções de áudio/legendas antes de reproduzir com trilhas reais; preferências de reprodução e estilo de legendas nas Configurações."
+  "versionCode": 7,
+  "versionName": "0.7",
+  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.7/GandalfTV-debug.apk",
+  "size": 9377576,
+  "sha256": "2804f2b234908a5cd24878fc047d8f62633e01245868c55968e955f525ce42b6",
+  "notes": "Splash screen animada com a logo Gandalf TV; build completo (launcher com apps, jogos, TV e VOD)."
 }

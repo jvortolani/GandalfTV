@@ -5,6 +5,8 @@ import android.content.pm.ResolveInfo
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.widget.ImageView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
@@ -14,6 +16,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var appGrid: RecyclerView
     private val spanCount = 5
+    private val lite = BuildConfig.FLAVOR == "lite"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,13 +29,42 @@ class MainActivity : AppCompatActivity() {
 
         appGrid = findViewById(R.id.appGrid)
         setupSidebar()
-        loadApps()
+        if (!lite) {
+            loadApps()
+        } else {
+            findViewById<View>(R.id.tileJogos).visibility = View.GONE
+            appGrid.visibility = View.GONE
+        }
+        animarSplash()
         UpdateChecker.verificar(this)
     }
 
     override fun onResume() {
         super.onResume()
-        loadApps()
+        if (!lite) loadApps()
+    }
+
+    private fun animarSplash() {
+        val overlay = findViewById<View>(R.id.splashOverlay)
+        val logo = findViewById<ImageView>(R.id.splashLogo)
+        logo.scaleX = 0.88f
+        logo.scaleY = 0.88f
+        logo.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(750)
+            .setInterpolator(AccelerateDecelerateInterpolator())
+            .withEndAction {
+                overlay.postDelayed({
+                    overlay.animate()
+                        .alpha(0f)
+                        .setDuration(400)
+                        .withEndAction { overlay.visibility = View.GONE }
+                        .start()
+                }, 950)
+            }
+            .start()
     }
 
     private fun setupSidebar() {

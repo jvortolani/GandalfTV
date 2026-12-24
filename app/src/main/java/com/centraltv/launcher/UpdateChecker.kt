@@ -21,8 +21,9 @@ import java.security.MessageDigest
 
 object UpdateChecker {
 
-    private const val MANIFEST_URL =
-        "https://raw.githubusercontent.com/jvortolani/GandalfTV/main/update.json"
+    private val MANIFEST_URL =
+        "https://raw.githubusercontent.com/jvortolani/GandalfTV/main/" +
+            BuildConfig.UPDATE_MANIFEST
     private const val PREFS = "app_updates"
     private const val KEY_LAST_CHECK = "last_check"
     private const val INTERVALO = 6 * 60 * 60 * 1000L

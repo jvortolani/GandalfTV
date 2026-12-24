@@ -1,126 +1,149 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:orientation="horizontal">
+    android:background="@color/bg">
 
     <LinearLayout
-        android:layout_width="230dp"
-        android:layout_height="match_parent"
-        android:background="@color/sidebar"
-        android:orientation="vertical"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="24dp">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Gandalf"
-                android:textColor="@color/accent"
-                android:textSize="26sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="5dp"
-                android:text="TV"
-                android:textColor="@color/text"
-                android:textSize="26sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/tileTv"
-            style="@style/SideItem"
-            android:layout_marginTop="32dp">
-
-            <ImageView
-                style="@style/SideItemIcon"
-                android:src="@drawable/ic_tv" />
-
-            <TextView
-                style="@style/SideItemText"
-                android:text="@string/tile_tv" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/tileFilmes"
-            style="@style/SideItem">
-
-            <ImageView
-                style="@style/SideItemIcon"
-                android:src="@drawable/ic_movie" />
-
-            <TextView
-                style="@style/SideItemText"
-                android:text="@string/tile_filmes" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/tileJogos"
-            style="@style/SideItem">
-
-            <ImageView
-                style="@style/SideItemIcon"
-                android:src="@drawable/ic_gamepad" />
-
-            <TextView
-                style="@style/SideItemText"
-                android:text="@string/tile_jogos" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/tileConfig"
-            style="@style/SideItem">
-
-            <ImageView
-                style="@style/SideItemIcon"
-                android:src="@drawable/ic_settings" />
-
-            <TextView
-                style="@style/SideItemText"
-                android:text="@string/tile_config" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <TextClock
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:format12Hour="HH:mm"
-            android:format24Hour="HH:mm"
-            android:textColor="@color/text"
-            android:textSize="30sp"
-            android:textStyle="bold" />
-
-        <TextClock
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:format12Hour="EEE, d MMM"
-            android:format24Hour="EEE, d MMM"
-            android:textColor="@color/text_dim"
-            android:textSize="14sp" />
-    </LinearLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/appGrid"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:paddingHorizontal="28dp"
-        android:paddingVertical="20dp" />
+        android:background="@color/bg"
+        android:orientation="horizontal">
 
-</LinearLayout>
+        <LinearLayout
+            android:layout_width="230dp"
+            android:layout_height="match_parent"
+            android:background="@color/sidebar"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="24dp">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Gandalf"
+                    android:textColor="@color/accent"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="TV"
+                    android:textColor="@color/text"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tileTv"
+                style="@style/SideItem"
+                android:layout_marginTop="32dp">
+
+                <ImageView
+                    style="@style/SideItemIcon"
+                    android:src="@drawable/ic_tv" />
+
+                <TextView
+                    style="@style/SideItemText"
+                    android:text="@string/tile_tv" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tileFilmes"
+                style="@style/SideItem">
+
+                <ImageView
+                    style="@style/SideItemIcon"
+                    android:src="@drawable/ic_movie" />
+
+                <TextView
+                    style="@style/SideItemText"
+                    android:text="@string/tile_filmes" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tileJogos"
+                style="@style/SideItem">
+
+                <ImageView
+                    style="@style/SideItemIcon"
+                    android:src="@drawable/ic_gamepad" />
+
+                <TextView
+                    style="@style/SideItemText"
+                    android:text="@string/tile_jogos" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/tileConfig"
+                style="@style/SideItem">
+
+                <ImageView
+                    style="@style/SideItemIcon"
+                    android:src="@drawable/ic_settings" />
+
+                <TextView
+                    style="@style/SideItemText"
+                    android:text="@string/tile_config" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextClock
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:format12Hour="HH:mm"
+                android:format24Hour="HH:mm"
+                android:textColor="@color/text"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <TextClock
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:format12Hour="EEE, d MMM"
+                android:format24Hour="EEE, d MMM"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/appGrid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingHorizontal="28dp"
+            android:paddingVertical="20dp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/splashOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/bg">
+
+        <ImageView
+            android:id="@+id/splashLogo"
+            android:layout_width="420dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:adjustViewBounds="true"
+            android:alpha="0"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/logo_gandalf" />
+    </FrameLayout>
+</FrameLayout>

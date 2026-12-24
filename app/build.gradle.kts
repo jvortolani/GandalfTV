@@ -15,8 +15,24 @@ android {
         applicationId = "com.centraltv.launcher"
         minSdk = 25
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.6"
+        versionCode = 7
+        versionName = "0.7"
+    }
+
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") {
+            buildConfigField("String", "UPDATE_MANIFEST", "\"update.json\"")
+        }
+        create("lite") {
+            applicationIdSuffix = ".lite"
+            versionNameSuffix = "-lite"
+            buildConfigField("String", "UPDATE_MANIFEST", "\"update-lite.json\"")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
