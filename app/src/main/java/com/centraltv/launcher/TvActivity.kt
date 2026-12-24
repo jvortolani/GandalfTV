@@ -1,6 +1,7 @@
 package com.centraltv.launcher
 
 import android.os.Bundle
+import android.util.Log
 import android.text.InputFilter
 import android.text.InputType
 import android.view.KeyEvent
@@ -45,6 +46,11 @@ class TvActivity : AppCompatActivity() {
     private var okLongoConsumido = false
     private var ultimoDescerDasTabs = 0L
     private var tentativasCanal = 0
+    private var canalAtual: Channel? = null
+
+    private companion object {
+        const val TAG = "TvActivity"
+    }
 
     private data class CatalogoCanais(
         val todosOrdenados: List<Channel>,
@@ -144,7 +150,10 @@ class TvActivity : AppCompatActivity() {
                             playerView.removeCallbacks(watchdogRebuffer)
                             playerView.postDelayed(watchdogRebuffer, 20_000)
                         }
-                        Player.STATE_ENDED -> reconectarSeAoVivo()
+                        Player.STATE_ENDED -> {
+                            Log.d(TAG, "state ENDED -> reconectar")
+                            reconectarSeAoVivo()
+                        }
                         Player.STATE_IDLE ->
                             playerView.removeCallbacks(watchdogRebuffer)
                     }
@@ -245,11 +254,18 @@ class TvActivity : AppCompatActivity() {
     // O provedor pode encerrar a conexão (o player recebe ENDED);
     // para canal ao vivo isso é queda, então reconecta.
     private fun reconectarSeAoVivo() {
+        val canal = canalAtual ?: return
         if (!tocandoAlgo) return
         if (tentativasCanal < 3) {
             tentativasCanal++
             playerView.postDelayed({
-                player?.prepare()
+                // prepare() sozinho não religa um stream que já foi
+                // para ENDED; recria a fonte como se fosse um novo canal.
+                player?.apply {
+                    stop()
+                    setMediaItem(PlayerSetup.item(canal.url))
+                    prepare()
+                }
             }, 1500L * tentativasCanal)
         } else {
             tentativasCanal = 0
@@ -359,6 +375,7 @@ class TvActivity : AppCompatActivity() {
             return
         }
         tentativasCanal = 0
+        canalAtual = channel
         player?.apply {
             setMediaItem(PlayerSetup.item(channel.url))
             prepare()

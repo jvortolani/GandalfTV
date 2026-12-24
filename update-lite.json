@@ -2,7 +2,7 @@
   "versionCode": 8,
   "versionName": "0.8-lite",
   "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.8/GandalfTV-lite-debug.apk",
-  "size": 8941821,
-  "sha256": "fbec3df708e61e7f14a2f19b73df03b2aac4d5186439e7a5e3d4cf30b403befc",
+  "size": 8942080,
+  "sha256": "9d0783b6b3bfb5f0c8716b94bd7aebe0b7e32df920b7d49859312cd8e44681ef",
   "notes": "Corrige foco das categorias; player reforçado com reconexão automática e buffer maior para TV ao vivo."
 }
