@@ -202,26 +202,6 @@ class ConfigActivity : AppCompatActivity() {
                     posicoes,
                     PlayerPrefs.legendaPosicao(this)
                 ) { PlayerPrefs.setLegendaPosicao(this, it) }
-            },
-            PrefItem(
-                R.string.pref_relay_server,
-                {
-                    getString(
-                        if (RelayConfig.servidorOn(this)) R.string.pref_sim
-                        else R.string.pref_nao
-                    )
-                }
-            ) {
-                val on = !RelayConfig.servidorOn(this)
-                RelayConfig.setServidorOn(this, on)
-                if (on) RelayServer.iniciar()
-                carregarPrefs()
-            },
-            PrefItem(
-                R.string.pref_relay_ip,
-                { RelayConfig.ip(this).ifEmpty { getString(R.string.pref_desativado) } }
-            ) {
-                dialogRelayIp()
             }
         )
         prefsList.adapter = PrefsAdapter(itens)
@@ -279,30 +259,6 @@ class ConfigActivity : AppCompatActivity() {
             }
         }
         dialog.show()
-    }
-
-    private fun dialogRelayIp() {
-        val input = EditText(this).apply {
-            hint = getString(R.string.relay_ip_hint)
-            setSingleLine()
-            setText(RelayConfig.ip(this@ConfigActivity))
-            setSelection(text.length)
-        }
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 0)
-        }
-        layout.addView(input)
-
-        AlertDialog.Builder(this)
-            .setTitle(R.string.relay_ip_titulo)
-            .setView(layout)
-            .setPositiveButton(R.string.salvar) { _, _ ->
-                RelayConfig.setIp(this, input.text.toString())
-                carregarPrefs()
-            }
-            .setNegativeButton(R.string.cancelar, null)
-            .show()
     }
 
     private fun dialogNovaFonte() {

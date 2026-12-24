@@ -16,8 +16,10 @@ object FonteStore {
     private const val PREFS = "gandalf_tv"
     private const val KEY_FONTES = "fontes"
     private const val KEY_FONTES_VERSION = "fontes_version"
-    private const val FONTES_VERSION = 5
+    private const val FONTES_VERSION = 6
     const val RAMYS_TODOS_ID = "ramys-todos-canais"
+    const val CANAIS_A_ID = "ramys-canais-a"
+    const val CANAIS_B_ID = "ramys-canais-b"
     const val DEFAULT_URL = "https://github.com/jvortolani/GandalfTV"
     private const val IPTV_ORG_BR =
         "https://iptv-org.github.io/iptv/countries/br.m3u"
@@ -48,8 +50,13 @@ object FonteStore {
         return fontes
     }
 
+    // A lista mesclada usa todos os painéis; as fontes A/B expõem um
+    // painel só cada — útil para dar uma conta diferente a cada
+    // aparelho quando o provedor limita conexões simultâneas.
     private fun fontesRepositorio() = listOf(
-        Fonte(RAMYS_TODOS_ID, "GandalfTV — Todos os canais", DEFAULT_URL, true)
+        Fonte(RAMYS_TODOS_ID, "GandalfTV — Todos os canais", DEFAULT_URL, true),
+        Fonte(CANAIS_A_ID, "GandalfTV — Canais (provedor 1)", DEFAULT_URL, false),
+        Fonte(CANAIS_B_ID, "GandalfTV — Canais (provedor 2)", DEFAULT_URL, false)
     )
 
     private fun migrarFontes(ctx: Context, fontes: List<Fonte>): List<Fonte> {

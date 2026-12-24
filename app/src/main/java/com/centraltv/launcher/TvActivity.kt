@@ -88,7 +88,6 @@ class TvActivity : AppCompatActivity() {
 
         btnBuscar.setOnClickListener { abrirBusca() }
 
-        if (RelayConfig.servidorOn(this)) RelayServer.iniciar()
         initPlayer()
         carregarLista()
     }
@@ -192,8 +191,8 @@ class TvActivity : AppCompatActivity() {
         status.setText(R.string.carregando)
         thread {
             val result = runCatching {
-                if (fonte.id == FonteStore.RAMYS_TODOS_ID) {
-                    RamysPlaylistLoader.carregar(this) { atual, total ->
+                if (RamysPlaylistLoader.ehFonteDoRepositorio(fonte.id)) {
+                    RamysPlaylistLoader.carregar(this, fonte.id) { atual, total ->
                         runOnUiThread {
                             status.text = getString(R.string.carregando_fontes, atual, total)
                         }
@@ -255,7 +254,7 @@ class TvActivity : AppCompatActivity() {
     // O provedor pode encerrar a conexão (o player recebe ENDED);
     // para canal ao vivo isso é queda, então reconecta.
     private fun reconectarSeAoVivo() {
-        val url = RelayConfig.urlParaTocar(this, canalAtual?.url ?: return)
+        val url = canalAtual?.url ?: return
         if (!tocandoAlgo) return
         if (tentativasCanal < 3) {
             tentativasCanal++
@@ -378,9 +377,7 @@ class TvActivity : AppCompatActivity() {
         tentativasCanal = 0
         canalAtual = channel
         player?.apply {
-            setMediaItem(
-                PlayerSetup.item(RelayConfig.urlParaTocar(this@TvActivity, channel.url))
-            )
+            setMediaItem(PlayerSetup.item(channel.url))
             prepare()
             play()
         }

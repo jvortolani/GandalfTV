@@ -34,19 +34,32 @@ object RamysPlaylistLoader {
         "Só-Canais.m3u8"
     )
 
+    // Subconjuntos de arquivos para fontes de painel único.
+    private val arquivosPorFonte = mapOf(
+        FonteStore.CANAIS_A_ID to listOf("Canais.m3u8"),
+        FonteStore.CANAIS_B_ID to listOf("CanaisBR02.m3u8")
+    )
+
     private data class ArquivoRepo(
         val nome: String,
         val sha: String,
         val url: String
     )
 
+    fun ehFonteDoRepositorio(fonteId: String): Boolean =
+        fonteId == FonteStore.RAMYS_TODOS_ID || arquivosPorFonte.containsKey(fonteId)
+
     fun carregar(
         ctx: Context,
+        fonteId: String = FonteStore.RAMYS_TODOS_ID,
         progresso: (atual: Int, total: Int) -> Unit = { _, _ -> }
     ): List<Channel> {
+        val alvo = arquivosPorFonte[fonteId]
+        val cacheNome = if (alvo == null) CACHE_FILE else "ramys_cache_$fonteId.m3u"
         val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val cache = File(ctx.filesDir, CACHE_FILE)
+        val cache = File(ctx.filesDir, cacheNome)
         val arquivosRepo = runCatching { listarArquivosRepo() }.getOrNull()
+            ?.let { lista -> alvo?.let { a -> lista.filter { it.nome in a } } ?: lista }
         val fingerprint = arquivosRepo
             ?.joinToString("|") { "${it.nome}:${it.sha}" }
             ?.let { "v$FORMAT_VERSION|$it" }
@@ -66,8 +79,8 @@ object RamysPlaylistLoader {
             if (emCache.isNotEmpty()) return emCache
         }
 
-        val arquivos = arquivosRepo ?: arquivosCanais
-            .filterNot { it == "CanaisBR01.m3u8" }
+        val arquivos = arquivosRepo ?: (alvo ?: arquivosCanais
+            .filterNot { it == "CanaisBR01.m3u8" })
             .map { ArquivoRepo(it, "", rawUrl(it)) }
         val paraBaixar = arquivos.distinctBy { if (it.sha.isNotEmpty()) it.sha else it.nome }
         val canais = mutableListOf<Channel>()

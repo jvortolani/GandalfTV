@@ -2,7 +2,7 @@
   "versionCode": 9,
   "versionName": "0.9",
   "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.9/GandalfTV-lite-debug.apk",
-  "size": 9103804,
-  "sha256": "2d80989f2cf7be28792d92ef5b56336cac2a75025eda35b06281d3298416c384",
-  "notes": "Servidor de sinal local: a TV Box retransmite os canais pela rede e os aparelhos dividem a mesma conexao com o provedor (conta = 1 conexao). Reconexao transparente interna."
+  "size": 8807088,
+  "sha256": "bce203e64b7998a06f7f017be7032031ca59219c68b525b0db78308f80b8fec1",
+  "notes": "Reconexao transparente do stream (sem tela preta) e novas fontes 'Canais (provedor 1/2)': cada aparelho pode usar um painel diferente e dividir a cota de conexoes."
 }
