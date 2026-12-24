@@ -41,6 +41,17 @@ object PlayerSetup {
             }
     }
 
+    // Canais ao vivo .ts são fluxo contínuo numa única conexão — alguns
+    // provedores encerram a conexão após poucos segundos (o player recebe
+    // ENDED e congela). O mesmo canal costuma ter variante .m3u8 (HLS),
+    // em que cada segmento é um pedido HTTP novo, imune a esse corte.
+    fun urlPreferida(url: String): String =
+        if (url.endsWith(".ts", ignoreCase = true)) {
+            url.dropLast(3) + ".m3u8"
+        } else {
+            url
+        }
+
     // Permite pequena aceleração para recuperar o atraso após engasgo
     // em transmissões ao vivo.
     fun item(url: String): MediaItem =

@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "0.8-lite",
-  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.8/GandalfTV-lite-debug.apk",
-  "size": 8942080,
-  "sha256": "9d0783b6b3bfb5f0c8716b94bd7aebe0b7e32df920b7d49859312cd8e44681ef",
-  "notes": "Corrige foco das categorias; player reforçado com reconexão automática e buffer maior para TV ao vivo."
+  "versionCode": 9,
+  "versionName": "0.9",
+  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.9/GandalfTV-lite-debug.apk",
+  "size": 8805144,
+  "sha256": "e579bdabfa433697409954d2649e6deb2d3926d6acd1eb272ef5bb159d80b28c",
+  "notes": "Player: canais .ts agora tocam via variante .m3u8 (HLS) quando disponivel, com fallback automatico ao .ts; reconexao apos queda mais rapida (0.6s)."
 }
