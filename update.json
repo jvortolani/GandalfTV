@@ -2,7 +2,7 @@
   "versionCode": 8,
   "versionName": "0.8",
   "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.8/GandalfTV-debug.apk",
-  "size": 8801160,
-  "sha256": "bd3209c3fed15f5a0e7deb89a85d53c5373489fa99a6a685ade89a0c8f4a701b",
-  "notes": "Corrige foco das categorias na TV ao vivo: navegar para a direita não joga mais o foco para a lista; listas ordenadas em segundo plano (sem travadinha)."
+  "size": 8941835,
+  "sha256": "75c0a8bcc6cf2b8365df8d31021a0855085b398307a4e3414ce5c17925a306cc",
+  "notes": "Corrige foco das categorias; player reforçado: buffer maior, timeouts de rede, wake lock, reconexão automática quando a transmissão cai e watchdog de buffering travado."
 }

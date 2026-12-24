@@ -75,6 +75,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
     private var retornarDetalhes = false
     private var voltarEpisodioParaDetalhes = false
     private var okLongoConsumido = false
+    private var tentativasMidia = 0
     private var dialogoTrilhas: AlertDialog? = null
 
     private data class Catalogo(
@@ -160,7 +161,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
     }
 
     private fun initPlayer() {
-        player = ExoPlayer.Builder(this).build().also {
+        player = PlayerSetup.criar(this).also {
             playerView.player = it
             it.addListener(object : Player.Listener {
                 override fun onTracksChanged(tracks: Tracks) {
@@ -170,13 +171,26 @@ class FilmesSeriesActivity : AppCompatActivity() {
                     }
                 }
 
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_READY) tentativasMidia = 0
+                }
+
                 override fun onPlayerError(error: PlaybackException) {
-                    preparando = false
-                    Toast.makeText(
-                        this@FilmesSeriesActivity,
-                        R.string.midia_erro,
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    if (tentativasMidia < 2) {
+                        tentativasMidia++
+                        playerView.postDelayed(
+                            { player?.prepare() },
+                            1500L * tentativasMidia
+                        )
+                    } else {
+                        tentativasMidia = 0
+                        Toast.makeText(
+                            this@FilmesSeriesActivity,
+                            R.string.midia_erro,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        if (preparando) cancelarPreparacao() else if (tocando) parar()
+                    }
                 }
             })
         }
@@ -584,9 +598,10 @@ class FilmesSeriesActivity : AppCompatActivity() {
 
     private fun prepararReproducao(url: String) {
         dialogoTrilhas?.dismiss()
+        tentativasMidia = 0
         preparando = true
         player?.apply {
-            setMediaItem(MediaItem.fromUri(url))
+            setMediaItem(PlayerSetup.item(url))
             playWhenReady = false
             prepare()
         }

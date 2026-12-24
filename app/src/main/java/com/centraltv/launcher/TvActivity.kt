@@ -44,6 +44,7 @@ class TvActivity : AppCompatActivity() {
     private var categoriaAtual = "Todos"
     private var okLongoConsumido = false
     private var ultimoDescerDasTabs = 0L
+    private var tentativasCanal = 0
 
     private data class CatalogoCanais(
         val todosOrdenados: List<Channel>,
@@ -67,7 +68,9 @@ class TvActivity : AppCompatActivity() {
         sidePanel = findViewById(R.id.sidePanel)
         categoryTabs = findViewById(R.id.categoryTabs)
         btnBuscar = findViewById(R.id.btnBuscar)
-        channelList.layoutManager = ChannelListView.LayoutManagerCanais(this)
+        channelList.layoutManager = ChannelListView.LayoutManagerCanais(this).apply {
+            initialPrefetchItemCount = 12
+        }
         channelList.setHasFixedSize(true)
         channelList.itemAnimator = null
         channelList.setItemViewCacheSize(25)
@@ -127,12 +130,47 @@ class TvActivity : AppCompatActivity() {
     }
 
     private fun initPlayer() {
-        player = ExoPlayer.Builder(this).build().also {
+        player = PlayerSetup.criar(this).also {
             playerView.player = it
             it.playWhenReady = true
             it.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    when (playbackState) {
+                        Player.STATE_READY -> {
+                            tentativasCanal = 0
+                            playerView.removeCallbacks(watchdogRebuffer)
+                        }
+                        Player.STATE_BUFFERING -> {
+                            playerView.removeCallbacks(watchdogRebuffer)
+                            playerView.postDelayed(watchdogRebuffer, 20_000)
+                        }
+                        Player.STATE_ENDED -> reconectarSeAoVivo()
+                        Player.STATE_IDLE ->
+                            playerView.removeCallbacks(watchdogRebuffer)
+                    }
+                }
+
                 override fun onPlayerError(error: PlaybackException) {
-                    Toast.makeText(this@TvActivity, R.string.canal_erro, Toast.LENGTH_SHORT).show()
+                    if (tentativasCanal < 3) {
+                        tentativasCanal++
+                        playerView.postDelayed({
+                            player?.let { p ->
+                                if (error.errorCode ==
+                                    PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
+                                ) {
+                                    p.seekToDefaultPosition()
+                                }
+                                p.prepare()
+                            }
+                        }, 1000L * tentativasCanal)
+                    } else {
+                        tentativasCanal = 0
+                        Toast.makeText(
+                            this@TvActivity,
+                            R.string.canal_erro,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             })
         }
@@ -193,6 +231,29 @@ class TvActivity : AppCompatActivity() {
                     )
                 }
             }
+        }
+    }
+
+    // Transmissão ao vivo que trava em buffering por muito tempo:
+    // reconecta em vez de ficar congelado.
+    private val watchdogRebuffer = Runnable {
+        if (tocandoAlgo && player?.playbackState == Player.STATE_BUFFERING) {
+            reconectarSeAoVivo()
+        }
+    }
+
+    // O provedor pode encerrar a conexão (o player recebe ENDED);
+    // para canal ao vivo isso é queda, então reconecta.
+    private fun reconectarSeAoVivo() {
+        if (!tocandoAlgo) return
+        if (tentativasCanal < 3) {
+            tentativasCanal++
+            playerView.postDelayed({
+                player?.prepare()
+            }, 1500L * tentativasCanal)
+        } else {
+            tentativasCanal = 0
+            Toast.makeText(this, R.string.canal_erro, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -297,8 +358,9 @@ class TvActivity : AppCompatActivity() {
             pedirPinAdulto()
             return
         }
+        tentativasCanal = 0
         player?.apply {
-            setMediaItem(MediaItem.fromUri(channel.url))
+            setMediaItem(PlayerSetup.item(channel.url))
             prepare()
             play()
         }
