@@ -2,7 +2,7 @@
   "versionCode": 9,
   "versionName": "0.9",
   "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.9/GandalfTV-debug.apk",
-  "size": 8805140,
-  "sha256": "2c9356268bfd98b20fc565c35c0c1e7762e55d777f215051d987ced7e60abdc2",
-  "notes": "Player: canais .ts agora tocam via variante .m3u8 (HLS) quando disponivel, com fallback automatico ao .ts; reconexao apos queda mais rapida (0.6s)."
+  "size": 8947659,
+  "sha256": "39c2220f9be1b6aecf68c30616720317aadb4f65de8886be363095aeaccfe057",
+  "notes": "Player: reconexao transparente quando o provedor encerra a conexao do canal (sem tela preta); retomada mais rapida apos buffering."
 }

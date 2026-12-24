@@ -47,8 +47,6 @@ class TvActivity : AppCompatActivity() {
     private var ultimoDescerDasTabs = 0L
     private var tentativasCanal = 0
     private var canalAtual: Channel? = null
-    private var urlEfetiva: String? = null
-    private var tsJaTentado = false
 
     private companion object {
         const val TAG = "TvActivity"
@@ -162,9 +160,6 @@ class TvActivity : AppCompatActivity() {
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
-                    // Se a variante .m3u8 falhou, tenta o .ts original
-                    // uma vez antes dos retries normais.
-                    if (!tsJaTentado && usarTsFallback()) return
                     if (tentativasCanal < 3) {
                         tentativasCanal++
                         playerView.postDelayed({
@@ -259,7 +254,7 @@ class TvActivity : AppCompatActivity() {
     // O provedor pode encerrar a conexão (o player recebe ENDED);
     // para canal ao vivo isso é queda, então reconecta.
     private fun reconectarSeAoVivo() {
-        val url = urlEfetiva ?: canalAtual?.url ?: return
+        val url = canalAtual?.url ?: return
         if (!tocandoAlgo) return
         if (tentativasCanal < 3) {
             tentativasCanal++
@@ -276,22 +271,6 @@ class TvActivity : AppCompatActivity() {
             tentativasCanal = 0
             Toast.makeText(this, R.string.canal_erro, Toast.LENGTH_SHORT).show()
         }
-    }
-
-    // Alguns servidores não têm a variante .m3u8 do canal; nesse caso
-    // volta para o .ts original (com reconexão por ENDED, como antes).
-    private fun usarTsFallback(): Boolean {
-        val canal = canalAtual ?: return false
-        if (urlEfetiva == canal.url) return false
-        tsJaTentado = true
-        urlEfetiva = canal.url
-        Log.d(TAG, "m3u8 falhou -> fallback para .ts")
-        player?.apply {
-            stop()
-            setMediaItem(PlayerSetup.item(canal.url))
-            prepare()
-        }
-        return true
     }
 
     private fun streamResposta(conn: HttpURLConnection): InputStream {
@@ -397,10 +376,8 @@ class TvActivity : AppCompatActivity() {
         }
         tentativasCanal = 0
         canalAtual = channel
-        urlEfetiva = PlayerSetup.urlPreferida(channel.url)
-        tsJaTentado = urlEfetiva == channel.url
         player?.apply {
-            setMediaItem(PlayerSetup.item(urlEfetiva!!))
+            setMediaItem(PlayerSetup.item(channel.url))
             prepare()
             play()
         }

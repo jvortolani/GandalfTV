@@ -19,10 +19,16 @@ object PlayerSetup {
             .setReadTimeoutMs(20_000)
             .setAllowCrossProtocolRedirects(true)
 
+        // Reabre a conexão por dentro quando o provedor a encerra
+        // (canais .ts), sem derrubar o player.
+        val comReconexao = androidx.media3.datasource.DataSource.Factory {
+            ReconnectDataSource(http.createDataSource())
+        }
+
         return ExoPlayer.Builder(context)
             .setMediaSourceFactory(
                 DefaultMediaSourceFactory(context)
-                    .setDataSourceFactory(DefaultDataSource.Factory(context, http))
+                    .setDataSourceFactory(DefaultDataSource.Factory(context, comReconexao))
             )
             .setLoadControl(
                 DefaultLoadControl.Builder()
@@ -30,7 +36,7 @@ object PlayerSetup {
                         /* minBufferMs = */ 50_000,
                         /* maxBufferMs = */ 120_000,
                         /* bufferForPlaybackMs = */ 1_500,
-                        /* bufferForPlaybackAfterRebufferMs = */ 3_000
+                        /* bufferForPlaybackAfterRebufferMs = */ 1_500
                     )
                     .build()
             )
@@ -40,17 +46,6 @@ object PlayerSetup {
                 if (BuildConfig.DEBUG) player.addAnalyticsListener(EventLogger())
             }
     }
-
-    // Canais ao vivo .ts são fluxo contínuo numa única conexão — alguns
-    // provedores encerram a conexão após poucos segundos (o player recebe
-    // ENDED e congela). O mesmo canal costuma ter variante .m3u8 (HLS),
-    // em que cada segmento é um pedido HTTP novo, imune a esse corte.
-    fun urlPreferida(url: String): String =
-        if (url.endsWith(".ts", ignoreCase = true)) {
-            url.dropLast(3) + ".m3u8"
-        } else {
-            url
-        }
 
     // Permite pequena aceleração para recuperar o atraso após engasgo
     // em transmissões ao vivo.
