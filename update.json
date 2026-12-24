@@ -2,7 +2,7 @@
   "versionCode": 7,
   "versionName": "0.7",
   "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.7/GandalfTV-debug.apk",
-  "size": 9377576,
-  "sha256": "2804f2b234908a5cd24878fc047d8f62633e01245868c55968e955f525ce42b6",
-  "notes": "Splash screen animada com a logo Gandalf TV; build completo (launcher com apps, jogos, TV e VOD)."
+  "size": 9377776,
+  "sha256": "f3118f8e4a117ee84f4ba59b8c14708e54e804b505303a0e5935ea73ebe64037",
+  "notes": "Splash animada com a logo Gandalf TV (PNG transparente); ícone e banner do app atualizados; build completo."
 }
