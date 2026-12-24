@@ -1,8 +1,8 @@
 {
-  "versionCode": 5,
-  "versionName": "0.5",
-  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.5/GandalfTV-debug.apk",
-  "size": 7822545,
-  "sha256": "7f701726029b232b0ed57f4b0bfed792964ec73d8ce9f35693a257cd194fd6b6",
-  "notes": "Adiciona opções de áudio, legendas, velocidade e tela no player."
+  "versionCode": 6,
+  "versionName": "0.6",
+  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.6/GandalfTV-debug.apk",
+  "size": 7758000,
+  "sha256": "2995f30d71c08cfb7b373608bb3ea7ca86fcb5f1cfdef5eb0a99c01831d47887",
+  "notes": "Detalhes do título com sinopse, elenco e diretor via API do provedor; opções de áudio/legendas antes de reproduzir com trilhas reais; preferências de reprodução e estilo de legendas nas Configurações."
 }

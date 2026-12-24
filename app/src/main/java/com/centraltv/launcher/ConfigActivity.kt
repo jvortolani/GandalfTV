@@ -19,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView
 class ConfigActivity : AppCompatActivity() {
 
     private lateinit var fontesList: RecyclerView
+    private lateinit var prefsList: RecyclerView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,6 +27,8 @@ class ConfigActivity : AppCompatActivity() {
 
         fontesList = findViewById(R.id.fontesList)
         fontesList.layoutManager = LinearLayoutManager(this)
+        prefsList = findViewById(R.id.prefsList)
+        prefsList.layoutManager = LinearLayoutManager(this)
 
         findViewById<View>(R.id.btnAdicionarFonte).setOnClickListener { dialogNovaFonte() }
         findViewById<View>(R.id.btnSenhaAdulto).setOnClickListener { dialogSenhaAdulto() }
@@ -37,11 +40,13 @@ class ConfigActivity : AppCompatActivity() {
         }
 
         carregarFontes()
+        carregarPrefs()
     }
 
     override fun onResume() {
         super.onResume()
         carregarFontes()
+        carregarPrefs()
     }
 
     private fun carregarFontes() {
@@ -49,6 +54,157 @@ class ConfigActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.fonteAtivaInfo).text =
             getString(R.string.fonte_ativa_info, fontes.first { it.ativa }.nome)
         fontesList.adapter = FontesAdapter(fontes) { fonte -> dialogAcoes(fonte) }
+    }
+
+    private fun <T> escolher(
+        tituloRes: Int,
+        opcoes: List<Pair<T, String>>,
+        valorAtual: T,
+        aoEscolher: (T) -> Unit
+    ) {
+        val rotulos = opcoes.map { it.second }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(tituloRes)
+            .setSingleChoiceItems(
+                rotulos,
+                opcoes.indexOfFirst { it.first == valorAtual }
+            ) { dialog, pos ->
+                aoEscolher(opcoes[pos].first)
+                carregarPrefs()
+                dialog.dismiss()
+            }
+            .setNegativeButton(R.string.cancelar, null)
+            .show()
+    }
+
+    private fun carregarPrefs() {
+        val tamanhos = listOf(
+            PlayerPrefs.TAM_PEQUENA to getString(R.string.tam_pequena),
+            PlayerPrefs.TAM_MEDIA to getString(R.string.tam_media),
+            PlayerPrefs.TAM_GRANDE to getString(R.string.tam_grande)
+        )
+        val cores = listOf(
+            PlayerPrefs.COR_BRANCA to getString(R.string.cor_branca),
+            PlayerPrefs.COR_AMARELA to getString(R.string.cor_amarela)
+        )
+        val fundos = listOf(
+            PlayerPrefs.FUNDO_TRANSPARENTE to getString(R.string.fundo_transparente),
+            PlayerPrefs.FUNDO_FAIXA to getString(R.string.fundo_faixa)
+        )
+        val posicoes = listOf(
+            PlayerPrefs.POS_BAIXO to getString(R.string.pos_baixo),
+            PlayerPrefs.POS_MEDIO to getString(R.string.pos_medio),
+            PlayerPrefs.POS_ALTO to getString(R.string.pos_alto)
+        )
+        val proporcoes = listOf(
+            PlayerPrefs.PROPORCOES[0] to getString(R.string.player_ajustar),
+            PlayerPrefs.PROPORCOES[1] to getString(R.string.player_preencher),
+            PlayerPrefs.PROPORCOES[2] to getString(R.string.player_zoom)
+        )
+
+        fun rotulo(opcoes: List<Pair<Int, String>>, atual: Int): String =
+            opcoes.firstOrNull { it.first == atual }?.second
+                ?: getString(R.string.pref_automatico)
+
+        val itens = listOf(
+            PrefItem(
+                R.string.pref_audio,
+                { PlayerPrefs.descricaoIdioma(this, PlayerPrefs.audio(this)) }
+            ) {
+                escolher(
+                    R.string.pref_audio,
+                    PlayerPrefs.IDIOMAS_AUDIO.map {
+                        it to PlayerPrefs.descricaoIdioma(this, it)
+                    },
+                    PlayerPrefs.audio(this)
+                ) { PlayerPrefs.setAudio(this, it) }
+            },
+            PrefItem(
+                R.string.pref_legendas,
+                { PlayerPrefs.descricaoIdioma(this, PlayerPrefs.legenda(this)) }
+            ) {
+                escolher(
+                    R.string.pref_legendas,
+                    PlayerPrefs.IDIOMAS_LEGENDA.map {
+                        it to PlayerPrefs.descricaoIdioma(this, it)
+                    },
+                    PlayerPrefs.legenda(this)
+                ) { PlayerPrefs.setLegenda(this, it) }
+            },
+            PrefItem(
+                R.string.pref_velocidade,
+                { "${PlayerPrefs.velocidade(this)}×" }
+            ) {
+                escolher(
+                    R.string.pref_velocidade,
+                    PlayerPrefs.VELOCIDADES.map { it to "${it}×" },
+                    PlayerPrefs.velocidade(this)
+                ) { PlayerPrefs.setVelocidade(this, it) }
+            },
+            PrefItem(
+                R.string.pref_proporcao,
+                { rotulo(proporcoes, PlayerPrefs.proporcao(this)) }
+            ) {
+                escolher(
+                    R.string.pref_proporcao,
+                    proporcoes,
+                    PlayerPrefs.proporcao(this)
+                ) { PlayerPrefs.setProporcao(this, it) }
+            },
+            PrefItem(
+                R.string.pref_perguntar,
+                {
+                    getString(
+                        if (PlayerPrefs.perguntarTrilhas(this)) R.string.pref_sim
+                        else R.string.pref_nao
+                    )
+                }
+            ) {
+                PlayerPrefs.setPerguntarTrilhas(this, !PlayerPrefs.perguntarTrilhas(this))
+                carregarPrefs()
+            },
+            PrefItem(
+                R.string.pref_leg_tamanho,
+                { rotulo(tamanhos, PlayerPrefs.legendaTamanho(this)) }
+            ) {
+                escolher(
+                    R.string.pref_leg_tamanho,
+                    tamanhos,
+                    PlayerPrefs.legendaTamanho(this)
+                ) { PlayerPrefs.setLegendaTamanho(this, it) }
+            },
+            PrefItem(
+                R.string.pref_leg_cor,
+                { rotulo(cores, PlayerPrefs.legendaCor(this)) }
+            ) {
+                escolher(
+                    R.string.pref_leg_cor,
+                    cores,
+                    PlayerPrefs.legendaCor(this)
+                ) { PlayerPrefs.setLegendaCor(this, it) }
+            },
+            PrefItem(
+                R.string.pref_leg_fundo,
+                { rotulo(fundos, PlayerPrefs.legendaFundo(this)) }
+            ) {
+                escolher(
+                    R.string.pref_leg_fundo,
+                    fundos,
+                    PlayerPrefs.legendaFundo(this)
+                ) { PlayerPrefs.setLegendaFundo(this, it) }
+            },
+            PrefItem(
+                R.string.pref_leg_posicao,
+                { rotulo(posicoes, PlayerPrefs.legendaPosicao(this)) }
+            ) {
+                escolher(
+                    R.string.pref_leg_posicao,
+                    posicoes,
+                    PlayerPrefs.legendaPosicao(this)
+                ) { PlayerPrefs.setLegendaPosicao(this, it) }
+            }
+        )
+        prefsList.adapter = PrefsAdapter(itens)
     }
 
     private fun inputPin(hintRes: Int): EditText = EditText(this).apply {

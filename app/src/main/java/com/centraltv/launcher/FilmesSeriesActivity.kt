@@ -1,5 +1,7 @@
 package com.centraltv.launcher
 
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.InputType
 import android.view.KeyEvent
@@ -7,6 +9,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -18,8 +21,10 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -43,17 +48,34 @@ class FilmesSeriesActivity : AppCompatActivity() {
     private lateinit var episodeInfo: TextView
     private lateinit var episodeStatus: TextView
     private lateinit var btnBuscar: TextView
+    private lateinit var detailsPanel: View
+    private lateinit var detailsBackdrop: ImageView
+    private lateinit var detailsPoster: ImageView
+    private lateinit var detailsTitle: TextView
+    private lateinit var detailsMeta: TextView
+    private lateinit var detailsSinopse: TextView
+    private lateinit var detailsDiretor: TextView
+    private lateinit var detailsElenco: TextView
+    private lateinit var btnDetAssistir: TextView
+    private lateinit var btnDetAudio: TextView
+    private lateinit var btnDetLegenda: TextView
+    private lateinit var btnDetVoltar: TextView
     private var todasMidias: List<Midia> = emptyList()
     private var midiasPorTipo: Map<String, List<Midia>> = emptyMap()
     private var midiasPorTipoCategoria: Map<String, Map<String, List<Midia>>> = emptyMap()
     private var serieAtual: Midia? = null
+    private var midiaDetalhes: Midia? = null
     private var tipoAdapter: CategoriesAdapter? = null
     private var categoriaAdapter: CategoriesAdapter? = null
     private var midiaAdapter: MidiasAdapter? = null
     private var tipoAtual = TIPO_TODOS
     private var categoriaAtual = CATEGORIA_TODAS
     private var tocando = false
+    private var preparando = false
+    private var retornarDetalhes = false
+    private var voltarEpisodioParaDetalhes = false
     private var okLongoConsumido = false
+    private var dialogoTrilhas: AlertDialog? = null
 
     private data class Catalogo(
         val todas: List<Midia>,
@@ -64,7 +86,8 @@ class FilmesSeriesActivity : AppCompatActivity() {
     private data class Trilha(
         val grupo: TrackGroup,
         val indice: Int,
-        val titulo: String
+        val titulo: String,
+        val selecionada: Boolean
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,6 +112,18 @@ class FilmesSeriesActivity : AppCompatActivity() {
         episodeInfo = findViewById(R.id.episodeInfo)
         episodeStatus = findViewById(R.id.episodeStatus)
         btnBuscar = findViewById(R.id.btnBuscarMidia)
+        detailsPanel = findViewById(R.id.detailsPanel)
+        detailsBackdrop = findViewById(R.id.detailsBackdrop)
+        detailsPoster = findViewById(R.id.detailsPoster)
+        detailsTitle = findViewById(R.id.detailsTitle)
+        detailsMeta = findViewById(R.id.detailsMeta)
+        detailsSinopse = findViewById(R.id.detailsSinopse)
+        detailsDiretor = findViewById(R.id.detailsDiretor)
+        detailsElenco = findViewById(R.id.detailsElenco)
+        btnDetAssistir = findViewById(R.id.btnDetAssistir)
+        btnDetAudio = findViewById(R.id.btnDetAudio)
+        btnDetLegenda = findViewById(R.id.btnDetLegenda)
+        btnDetVoltar = findViewById(R.id.btnDetVoltar)
 
         tipoTabs.layoutManager =
             LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
@@ -114,17 +149,29 @@ class FilmesSeriesActivity : AppCompatActivity() {
         episodesList.isNestedScrollingEnabled = false
 
         btnBuscar.setOnClickListener { abrirBusca() }
+        btnDetAssistir.setOnClickListener { confirmarAssistir() }
+        btnDetAudio.setOnClickListener { escolherPrefAudio() }
+        btnDetLegenda.setOnClickListener { escolherPrefLegenda() }
+        btnDetVoltar.setOnClickListener { fecharDetalhes() }
 
         initPlayer()
+        aplicarPreferencias()
         carregarMidias()
     }
 
     private fun initPlayer() {
         player = ExoPlayer.Builder(this).build().also {
             playerView.player = it
-            it.playWhenReady = true
             it.addListener(object : Player.Listener {
+                override fun onTracksChanged(tracks: Tracks) {
+                    if (preparando && !tracks.isEmpty) {
+                        preparando = false
+                        confirmarTrilhas()
+                    }
+                }
+
                 override fun onPlayerError(error: PlaybackException) {
+                    preparando = false
                     Toast.makeText(
                         this@FilmesSeriesActivity,
                         R.string.midia_erro,
@@ -133,6 +180,73 @@ class FilmesSeriesActivity : AppCompatActivity() {
                 }
             })
         }
+    }
+
+    private fun aplicarPreferencias() {
+        val audio = PlayerPrefs.audio(this)
+        val legenda = PlayerPrefs.legenda(this)
+        player?.let { playerAtual ->
+            playerAtual.trackSelectionParameters = playerAtual.trackSelectionParameters
+                .buildUpon()
+                .setPreferredAudioLanguage(
+                    if (audio == PlayerPrefs.AUTO) null else audio
+                )
+                .apply {
+                    when (legenda) {
+                        PlayerPrefs.OFF -> setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                        PlayerPrefs.AUTO -> {
+                            setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                            setPreferredTextLanguage(null)
+                        }
+                        else -> {
+                            setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                            setPreferredTextLanguage(legenda)
+                        }
+                    }
+                }
+                .build()
+        }
+        player?.setPlaybackSpeed(PlayerPrefs.velocidade(this))
+        playerView.resizeMode = PlayerPrefs.proporcao(this)
+        aplicarEstiloLegenda()
+    }
+
+    private fun aplicarEstiloLegenda() {
+        val sub = playerView.subtitleView ?: return
+        val tamanho = when (PlayerPrefs.legendaTamanho(this)) {
+            PlayerPrefs.TAM_PEQUENA -> 0.042f
+            PlayerPrefs.TAM_GRANDE -> 0.075f
+            else -> 0.055f
+        }
+        val cor = if (PlayerPrefs.legendaCor(this) == PlayerPrefs.COR_AMARELA) {
+            Color.YELLOW
+        } else {
+            Color.WHITE
+        }
+        val fundo = if (PlayerPrefs.legendaFundo(this) == PlayerPrefs.FUNDO_FAIXA) {
+            0x99000000.toInt()
+        } else {
+            Color.TRANSPARENT
+        }
+        val posicao = when (PlayerPrefs.legendaPosicao(this)) {
+            PlayerPrefs.POS_MEDIO -> 0.10f
+            PlayerPrefs.POS_ALTO -> 0.18f
+            else -> 0.02f
+        }
+        sub.setApplyEmbeddedStyles(false)
+        sub.setApplyEmbeddedFontSizes(false)
+        sub.setFractionalTextSize(tamanho)
+        sub.setStyle(
+            CaptionStyleCompat(
+                cor,
+                Color.TRANSPARENT,
+                fundo,
+                CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                Color.BLACK,
+                Typeface.DEFAULT_BOLD
+            )
+        )
+        sub.setBottomPaddingFraction(posicao)
     }
 
     private fun carregarMidias() {
@@ -268,11 +382,144 @@ class FilmesSeriesActivity : AppCompatActivity() {
     }
 
     private fun abrirMidia(midia: Midia) {
-        if (midia.tipo == TipoMidia.FILME) {
-            midia.url?.let { tocar(it) }
-        } else {
-            abrirEpisodios(midia)
+        abrirDetalhes(midia)
+    }
+
+    private fun abrirDetalhes(midia: Midia) {
+        midiaDetalhes = midia
+        retornarDetalhes = false
+        browser.visibility = View.INVISIBLE
+        detailsPanel.visibility = View.VISIBLE
+
+        val tipo = getString(
+            if (midia.tipo == TipoMidia.SERIE) R.string.tipo_serie else R.string.tipo_filme
+        )
+        detailsTitle.text = midia.titulo
+        detailsMeta.text = getString(R.string.midia_info_categoria, tipo, midia.categoria)
+        detailsSinopse.text = getString(R.string.detalhes_buscando)
+        detailsDiretor.visibility = View.GONE
+        detailsElenco.visibility = View.GONE
+        detailsBackdrop.setImageDrawable(null)
+        detailsPoster.load(midia.capa) {
+            placeholder(R.drawable.ic_movie)
+            error(R.drawable.ic_movie)
+            crossfade(false)
         }
+        btnDetAssistir.setText(
+            if (midia.tipo == TipoMidia.SERIE) {
+                R.string.detalhes_episodios
+            } else {
+                R.string.detalhes_assistir
+            }
+        )
+        atualizarChipsDetalhes()
+        btnDetAssistir.requestFocus()
+
+        thread {
+            val detalhes = DetalhesLoader.obter(this, midia)
+            runOnUiThread {
+                if (midiaDetalhes != midia || detailsPanel.visibility != View.VISIBLE) {
+                    return@runOnUiThread
+                }
+                preencherDetalhes(midia, tipo, detalhes)
+            }
+        }
+    }
+
+    private fun preencherDetalhes(midia: Midia, tipo: String, detalhes: DetalhesMidia?) {
+        if (detalhes == null) {
+            detailsSinopse.text = getString(R.string.detalhes_sem_info)
+            return
+        }
+        val meta = mutableListOf(tipo, midia.categoria)
+        detalhes.ano?.let { meta.add(it) }
+        detalhes.genero?.let { meta.add(it) }
+        detalhes.duracao?.let { meta.add(it) }
+        detalhes.nota?.let { meta.add("★ $it") }
+        detailsMeta.text = meta.joinToString(" • ")
+        detailsSinopse.text = detalhes.sinopse ?: getString(R.string.detalhes_sem_info)
+        detalhes.diretor?.let {
+            detailsDiretor.text = getString(R.string.detalhes_diretor, it)
+            detailsDiretor.visibility = View.VISIBLE
+        }
+        detalhes.elenco?.let {
+            detailsElenco.text = getString(R.string.detalhes_elenco, it)
+            detailsElenco.visibility = View.VISIBLE
+        }
+        detalhes.backdrop?.let { url ->
+            detailsBackdrop.load(url) { crossfade(true) }
+        }
+        detalhes.poster?.let { url ->
+            detailsPoster.load(url) {
+                placeholder(R.drawable.ic_movie)
+                error(R.drawable.ic_movie)
+            }
+        }
+    }
+
+    private fun atualizarChipsDetalhes() {
+        btnDetAudio.text = getString(
+            R.string.detalhes_audio_pref,
+            PlayerPrefs.descricaoIdioma(this, PlayerPrefs.audio(this))
+        )
+        btnDetLegenda.text = getString(
+            R.string.detalhes_legenda_pref,
+            PlayerPrefs.descricaoIdioma(this, PlayerPrefs.legenda(this))
+        )
+    }
+
+    private fun escolherPrefAudio() {
+        val atual = PlayerPrefs.audio(this)
+        val itens = PlayerPrefs.IDIOMAS_AUDIO
+            .map { PlayerPrefs.descricaoIdioma(this, it) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.player_audio)
+            .setItems(itens) { _, pos ->
+                val escolhido = PlayerPrefs.IDIOMAS_AUDIO[pos]
+                if (escolhido != atual) {
+                    PlayerPrefs.setAudio(this, escolhido)
+                    aplicarPreferencias()
+                }
+                atualizarChipsDetalhes()
+            }
+            .show()
+    }
+
+    private fun escolherPrefLegenda() {
+        val atual = PlayerPrefs.legenda(this)
+        val itens = PlayerPrefs.IDIOMAS_LEGENDA
+            .map { PlayerPrefs.descricaoIdioma(this, it) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.player_legendas)
+            .setItems(itens) { _, pos ->
+                val escolhido = PlayerPrefs.IDIOMAS_LEGENDA[pos]
+                if (escolhido != atual) {
+                    PlayerPrefs.setLegenda(this, escolhido)
+                    aplicarPreferencias()
+                }
+                atualizarChipsDetalhes()
+            }
+            .show()
+    }
+
+    private fun confirmarAssistir() {
+        val midia = midiaDetalhes ?: return
+        if (midia.tipo == TipoMidia.SERIE) {
+            detailsPanel.visibility = View.GONE
+            voltarEpisodioParaDetalhes = true
+            abrirEpisodios(midia)
+        } else {
+            midia.url?.let { prepararReproducao(it) }
+        }
+    }
+
+    private fun fecharDetalhes() {
+        retornarDetalhes = false
+        voltarEpisodioParaDetalhes = false
+        midiaDetalhes = null
+        detailsPanel.visibility = View.GONE
+        browser.visibility = View.VISIBLE
+        midiaGrid.requestFocus()
     }
 
     private fun abrirEpisodios(serie: Midia) {
@@ -311,7 +558,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
             serie.categoria,
             serie.episodios.size
         )
-        episodesList.adapter = EpisodiosAdapter(serie) { tocar(it.url) }
+        episodesList.adapter = EpisodiosAdapter(serie) { prepararReproducao(it.url) }
         episodesList.scrollToPosition(0)
         if (serie.episodios.isEmpty()) {
             episodeStatus.visibility = View.VISIBLE
@@ -324,32 +571,158 @@ class FilmesSeriesActivity : AppCompatActivity() {
 
     private fun fecharEpisodios() {
         episodesPanel.visibility = View.GONE
-        browser.visibility = View.VISIBLE
-        serieAtual = null
-        midiaGrid.requestFocus()
+        if (voltarEpisodioParaDetalhes && midiaDetalhes != null) {
+            voltarEpisodioParaDetalhes = false
+            detailsPanel.visibility = View.VISIBLE
+            btnDetAssistir.requestFocus()
+        } else {
+            serieAtual = null
+            browser.visibility = View.VISIBLE
+            midiaGrid.requestFocus()
+        }
     }
 
-    private fun tocar(url: String) {
+    private fun prepararReproducao(url: String) {
+        dialogoTrilhas?.dismiss()
+        preparando = true
         player?.apply {
             setMediaItem(MediaItem.fromUri(url))
+            playWhenReady = false
             prepare()
-            play()
         }
+        Toast.makeText(this, R.string.player_carregando, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun confirmarTrilhas() {
+        val audios = trilhas(C.TRACK_TYPE_AUDIO)
+        val legendas = trilhas(C.TRACK_TYPE_TEXT)
+        if (!PlayerPrefs.perguntarTrilhas(this) ||
+            (audios.size <= 1 && legendas.isEmpty())
+        ) {
+            iniciarReproducao()
+            return
+        }
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+        }
+        val marcados = mutableListOf<Triple<TextView, Int, Trilha?>>()
+        var selAudio = audios.firstOrNull { it.selecionada }
+        var selLegenda = legendas.firstOrNull { it.selecionada }
+        fun rotulo(tipo: Int, trilha: Trilha?): String = when {
+            trilha != null -> trilha.titulo
+            tipo == C.TRACK_TYPE_AUDIO -> getString(R.string.player_padrao)
+            else -> getString(R.string.player_desativadas)
+        }
+
+        fun atualizarMarcas() {
+            marcados.forEach { (view, tipo, trilha) ->
+                val ativa = when (tipo) {
+                    C.TRACK_TYPE_AUDIO -> trilha == selAudio
+                    else -> trilha == selLegenda
+                }
+                view.text = if (ativa) "✓ ${rotulo(tipo, trilha)}" else "   ${rotulo(tipo, trilha)}"
+            }
+        }
+
+        fun item(tipo: Int, trilha: Trilha?): TextView {
+            val view = TextView(this).apply {
+                textSize = 15f
+                setTextColor(Color.WHITE)
+                setBackgroundResource(R.drawable.category_bg)
+                isFocusable = true
+                isClickable = true
+                setPadding(36, 16, 36, 16)
+                setOnClickListener {
+                    if (tipo == C.TRACK_TYPE_AUDIO) {
+                        selAudio = trilha
+                        aplicarTrilha(C.TRACK_TYPE_AUDIO, trilha)
+                    } else {
+                        selLegenda = trilha
+                        aplicarTrilha(C.TRACK_TYPE_TEXT, trilha)
+                    }
+                    atualizarMarcas()
+                }
+            }
+            layout.addView(view)
+            marcados.add(Triple(view, tipo, trilha))
+            return view
+        }
+
+        fun secao(res: Int) {
+            val label = TextView(this).apply {
+                setText(res)
+                textSize = 13f
+                setTextColor(Color.parseColor("#9A9AA3"))
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(4, 20, 4, 8)
+            }
+            layout.addView(label)
+        }
+
+        if (audios.size > 1) {
+            secao(R.string.player_audio)
+            item(C.TRACK_TYPE_AUDIO, null)
+            audios.forEach { item(C.TRACK_TYPE_AUDIO, it) }
+        }
+        if (legendas.isNotEmpty()) {
+            secao(R.string.player_legendas)
+            item(C.TRACK_TYPE_TEXT, null)
+            legendas.forEach { item(C.TRACK_TYPE_TEXT, it) }
+        }
+        atualizarMarcas()
+
+        dialogoTrilhas = AlertDialog.Builder(this)
+            .setTitle(R.string.player_opcoes)
+            .setView(layout)
+            .setPositiveButton(R.string.detalhes_assistir) { _, _ -> iniciarReproducao() }
+            .setNegativeButton(R.string.cancelar) { _, _ -> cancelarPreparacao() }
+            .setOnCancelListener { cancelarPreparacao() }
+            .create()
+        dialogoTrilhas?.setOnShowListener {
+            marcados.firstOrNull()?.first?.requestFocus()
+        }
+        dialogoTrilhas?.show()
+    }
+
+    private fun iniciarReproducao() {
+        dialogoTrilhas = null
         tocando = true
+        retornarDetalhes = detailsPanel.visibility == View.VISIBLE
+        detailsPanel.visibility = View.GONE
         playerView.visibility = View.VISIBLE
+        player?.play()
+    }
+
+    private fun cancelarPreparacao() {
+        dialogoTrilhas = null
+        preparando = false
+        player?.apply {
+            stop()
+            clearMediaItems()
+        }
     }
 
     private fun parar() {
+        dialogoTrilhas?.dismiss()
+        dialogoTrilhas = null
+        preparando = false
         player?.apply {
             stop()
             clearMediaItems()
         }
         tocando = false
         playerView.visibility = View.GONE
-        if (episodesPanel.visibility == View.VISIBLE) {
-            episodesList.requestFocus()
-        } else {
-            midiaGrid.requestFocus()
+        when {
+            retornarDetalhes && midiaDetalhes != null -> {
+                retornarDetalhes = false
+                detailsPanel.visibility = View.VISIBLE
+                browser.visibility = View.INVISIBLE
+                btnDetAssistir.requestFocus()
+            }
+            episodesPanel.visibility == View.VISIBLE -> episodesList.requestFocus()
+            else -> midiaGrid.requestFocus()
         }
     }
 
@@ -386,10 +759,8 @@ class FilmesSeriesActivity : AppCompatActivity() {
                         Trilha(
                             grupo.mediaTrackGroup,
                             indice,
-                            descricaoTrilha(
-                                grupo.getTrackFormat(indice),
-                                grupo.isTrackSelected(indice)
-                            )
+                            descricaoTrilha(grupo.getTrackFormat(indice)),
+                            grupo.isTrackSelected(indice)
                         )
                     }
                 }
@@ -397,7 +768,7 @@ class FilmesSeriesActivity : AppCompatActivity() {
         }
     }
 
-    private fun descricaoTrilha(formato: Format, selecionada: Boolean): String {
+    private fun descricaoTrilha(formato: Format): String {
         val base = formato.label?.takeIf { it.isNotBlank() }
             ?: formato.language?.takeIf { it.isNotBlank() }
             ?: formato.id?.takeIf { it.isNotBlank() }
@@ -407,20 +778,24 @@ class FilmesSeriesActivity : AppCompatActivity() {
             ?.let { detalhes.add(it) }
         if (formato.channelCount > 0) detalhes.add("${formato.channelCount}ch")
         if (formato.bitrate > 0) detalhes.add("${formato.bitrate / 1000}kbps")
-        val titulo = if (detalhes.isEmpty()) base else "$base • ${detalhes.joinToString(" • ")}"
-        return if (selecionada) "$titulo • ${getString(R.string.player_atual)}" else titulo
+        return if (detalhes.isEmpty()) base else "$base • ${detalhes.joinToString(" • ")}"
     }
 
     private fun aplicarTrilha(tipo: Int, trilha: Trilha?) {
         val playerAtual = player ?: return
         val parametros = playerAtual.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(tipo, false)
         if (trilha == null) {
-            parametros.clearOverridesOfType(tipo)
+            if (tipo == C.TRACK_TYPE_TEXT) {
+                parametros.setTrackTypeDisabled(tipo, true)
+            } else {
+                parametros.setTrackTypeDisabled(tipo, false)
+                parametros.clearOverridesOfType(tipo)
+            }
         } else {
-            parametros.setOverrideForType(
-                TrackSelectionOverride(trilha.grupo, listOf(trilha.indice))
-            )
+            parametros.setTrackTypeDisabled(tipo, false)
+                .setOverrideForType(
+                    TrackSelectionOverride(trilha.grupo, listOf(trilha.indice))
+                )
         }
         playerAtual.trackSelectionParameters = parametros.build()
     }
@@ -431,8 +806,9 @@ class FilmesSeriesActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.player_sem_audio, Toast.LENGTH_SHORT).show()
             return
         }
-        val itens = (listOf(getString(R.string.player_padrao)) + trilhas.map { it.titulo })
-            .toTypedArray()
+        val itens = (listOf(getString(R.string.player_padrao)) + trilhas.map {
+            if (it.selecionada) "${it.titulo} • ${getString(R.string.player_atual)}" else it.titulo
+        }).toTypedArray()
         AlertDialog.Builder(this)
             .setTitle(R.string.player_audio)
             .setItems(itens) { _, pos ->
@@ -447,24 +823,13 @@ class FilmesSeriesActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.player_sem_legendas, Toast.LENGTH_SHORT).show()
             return
         }
-        val itens = (listOf(getString(R.string.player_desativadas)) + trilhas.map { it.titulo })
-            .toTypedArray()
+        val itens = (listOf(getString(R.string.player_desativadas)) + trilhas.map {
+            if (it.selecionada) "${it.titulo} • ${getString(R.string.player_atual)}" else it.titulo
+        }).toTypedArray()
         AlertDialog.Builder(this)
             .setTitle(R.string.player_legendas)
             .setItems(itens) { _, pos ->
-                val playerAtual = player ?: return@setItems
-                val parametros = playerAtual.trackSelectionParameters.buildUpon()
-                if (pos == 0) {
-                    parametros.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                } else {
-                    val trilha = trilhas[pos - 1]
-                    parametros
-                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                        .setOverrideForType(
-                            TrackSelectionOverride(trilha.grupo, listOf(trilha.indice))
-                        )
-                }
-                playerAtual.trackSelectionParameters = parametros.build()
+                aplicarTrilha(C.TRACK_TYPE_TEXT, if (pos == 0) null else trilhas[pos - 1])
             }
             .show()
     }
@@ -517,7 +882,9 @@ class FilmesSeriesActivity : AppCompatActivity() {
             okLongoConsumido = true
             if (playerView.visibility == View.VISIBLE) {
                 abrirOpcoesPlayer()
-            } else if (episodesPanel.visibility != View.VISIBLE) {
+            } else if (episodesPanel.visibility != View.VISIBLE &&
+                detailsPanel.visibility != View.VISIBLE
+            ) {
                 btnBuscar.requestFocus()
             }
             return true
@@ -532,6 +899,8 @@ class FilmesSeriesActivity : AppCompatActivity() {
                 KeyEvent.KEYCODE_BACK -> {
                     when {
                         tocando || playerView.visibility == View.VISIBLE -> parar()
+                        preparando -> cancelarPreparacao()
+                        detailsPanel.visibility == View.VISIBLE -> fecharDetalhes()
                         episodesPanel.visibility == View.VISIBLE -> fecharEpisodios()
                         else -> finish()
                     }
