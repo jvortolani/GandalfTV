@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Baixar playlists atualizadas da fonte
+      - name: Baixar playlists de canais atualizadas da fonte
         run: |
           BASE="https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/master"
           files=(
@@ -24,8 +24,6 @@ jobs:
             "CanaisBR04.m3u8"
             "Só-Canais (2).m3u8"
             "Só-Canais.m3u8"
-            "Filmes-Series.m3u8"
-            "Filmes-Series-2.m3u8"
           )
           for f in "${files[@]}"; do
             enc=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$f")
@@ -37,6 +35,9 @@ jobs:
               mv "playlists/$f.tmp" "playlists/$f"
             fi
           done
+
+      - name: Gerar playlists de filmes e séries direto do provedor
+        run: python3 scripts/sync_vod.py
 
       - name: Commit se houver mudanças
         run: |
