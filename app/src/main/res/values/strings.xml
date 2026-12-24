@@ -122,4 +122,9 @@
     <string name="pos_baixo">Baixo</string>
     <string name="pos_medio">Médio</string>
     <string name="pos_alto">Alto</string>
+    <string name="pref_relay_server">Servidor de sinal local</string>
+    <string name="pref_relay_ip">Assistir via servidor (IP)</string>
+    <string name="pref_desativado">Desativado</string>
+    <string name="relay_ip_titulo">IP do servidor de sinal</string>
+    <string name="relay_ip_hint">Ex.: 192.168.18.18 (vazio desativa)</string>
 </resources>

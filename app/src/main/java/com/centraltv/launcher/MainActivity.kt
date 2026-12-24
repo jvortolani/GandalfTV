@@ -36,6 +36,7 @@ class MainActivity : AppCompatActivity() {
             appGrid.visibility = View.GONE
         }
         animarSplash()
+        if (RelayConfig.servidorOn(this)) RelayServer.iniciar()
         UpdateChecker.verificar(this)
     }
 

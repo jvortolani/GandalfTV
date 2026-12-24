@@ -88,6 +88,7 @@ class TvActivity : AppCompatActivity() {
 
         btnBuscar.setOnClickListener { abrirBusca() }
 
+        if (RelayConfig.servidorOn(this)) RelayServer.iniciar()
         initPlayer()
         carregarLista()
     }
@@ -254,7 +255,7 @@ class TvActivity : AppCompatActivity() {
     // O provedor pode encerrar a conexão (o player recebe ENDED);
     // para canal ao vivo isso é queda, então reconecta.
     private fun reconectarSeAoVivo() {
-        val url = canalAtual?.url ?: return
+        val url = RelayConfig.urlParaTocar(this, canalAtual?.url ?: return)
         if (!tocandoAlgo) return
         if (tentativasCanal < 3) {
             tentativasCanal++
@@ -377,7 +378,9 @@ class TvActivity : AppCompatActivity() {
         tentativasCanal = 0
         canalAtual = channel
         player?.apply {
-            setMediaItem(PlayerSetup.item(channel.url))
+            setMediaItem(
+                PlayerSetup.item(RelayConfig.urlParaTocar(this@TvActivity, channel.url))
+            )
             prepare()
             play()
         }
