@@ -1,0 +1,51 @@
+name: Sincronizar playlists
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar playlists atualizadas da fonte
+        run: |
+          BASE="https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/master"
+          files=(
+            "Canais.m3u8"
+            "CanaisBR02.m3u8"
+            "CanaisBR03.m3u8"
+            "CanaisBR04.m3u8"
+            "Só-Canais (2).m3u8"
+            "Só-Canais.m3u8"
+            "Filmes-Series.m3u8"
+            "Filmes-Series-2.m3u8"
+          )
+          for f in "${files[@]}"; do
+            enc=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$f")
+            echo "Baixando $f"
+            if ! curl -fL --retry 3 --connect-timeout 20 -o "playlists/$f.tmp" "$BASE/$enc"; then
+              echo "::warning::Falha ao baixar $f — mantendo versão local"
+              rm -f "playlists/$f.tmp"
+            else
+              mv "playlists/$f.tmp" "playlists/$f"
+            fi
+          done
+
+      - name: Commit se houver mudanças
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add playlists/
+          if git diff --cached --quiet; then
+            echo "Sem mudanças nas playlists"
+          else
+            git commit -m "Atualiza playlists do provedor [auto]"
+            git push
+          fi
