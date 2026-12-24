@@ -9,13 +9,21 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 
 class ChannelsAdapter(
-    private val channels: List<Channel>,
+    channelsIniciais: List<Channel>,
     private val onClick: (Channel) -> Unit
 ) : RecyclerView.Adapter<ChannelsAdapter.ChannelViewHolder>() {
 
+    private var channels = channelsIniciais
     var selectedPos = -1
     var ultimoFocoPos = RecyclerView.NO_POSITION
         private set
+
+    fun atualizar(novos: List<Channel>) {
+        channels = novos
+        selectedPos = -1
+        ultimoFocoPos = RecyclerView.NO_POSITION
+        notifyDataSetChanged()
+    }
 
     class ChannelViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val logo: ImageView = itemView.findViewById(R.id.channelLogo)

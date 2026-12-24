@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "0.7",
-  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.7/GandalfTV-debug.apk",
-  "size": 9377776,
-  "sha256": "f3118f8e4a117ee84f4ba59b8c14708e54e804b505303a0e5935ea73ebe64037",
-  "notes": "Splash animada com a logo Gandalf TV (PNG transparente); ícone e banner do app atualizados; build completo."
+  "versionCode": 8,
+  "versionName": "0.8",
+  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.8/GandalfTV-debug.apk",
+  "size": 8801160,
+  "sha256": "bd3209c3fed15f5a0e7deb89a85d53c5373489fa99a6a685ade89a0c8f4a701b",
+  "notes": "Corrige foco das categorias na TV ao vivo: navegar para a direita não joga mais o foco para a lista; listas ordenadas em segundo plano (sem travadinha)."
 }

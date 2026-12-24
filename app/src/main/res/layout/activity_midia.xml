@@ -54,14 +54,14 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
+        <com.centraltv.launcher.CategoryTabsView
             android:id="@+id/tipoTabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:clipToPadding="false" />
 
-        <androidx.recyclerview.widget.RecyclerView
+        <com.centraltv.launcher.CategoryTabsView
             android:id="@+id/midiaTabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

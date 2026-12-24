@@ -43,6 +43,14 @@ class TvActivity : AppCompatActivity() {
     private var dialogPinAberto = false
     private var categoriaAtual = "Todos"
     private var okLongoConsumido = false
+    private var ultimoDescerDasTabs = 0L
+
+    private data class CatalogoCanais(
+        val todosOrdenados: List<Channel>,
+        val semAdulto: List<Channel>,
+        val porCategoria: Map<String, List<Channel>>,
+        val abas: List<String>
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -109,7 +117,7 @@ class TvActivity : AppCompatActivity() {
         val resultados = base
             .filter { it.nomeNormalizado.contains(chave) }
             .sortedBy { it.nomeNormalizado }
-        channelList.adapter = ChannelsAdapter(resultados) { tocar(it) }
+        atualizarListaCanais(resultados)
         channelList.requestFocus()
         Toast.makeText(
             this,
@@ -153,24 +161,36 @@ class TvActivity : AppCompatActivity() {
                 }
             }
 
-            result.onSuccess { canais ->
-                // Pré-computa chaves de busca/ordenação e categorias
-                // fora da thread de UI para não travar a tela.
+            val catalogo = result.getOrNull()?.takeIf { it.isNotEmpty() }?.let { canais ->
+                // Pré-computa busca, ordenação e agrupamento fora da
+                // thread de UI para não travar a tela.
                 canais.forEach { it.nomeNormalizado; it.categoria }
+                val porCategoria = canais.groupBy { it.categoria }
+                    .mapValues { e -> e.value.sortedBy { it.nomeNormalizado } }
+                val ordenadas = porCategoria.keys.sortedWith(
+                    compareBy<String> {
+                        val pos = M3uParser.ordemCategorias.indexOf(it)
+                        if (pos >= 0) pos else M3uParser.ordemCategorias.size
+                    }.thenBy { it }
+                )
+                CatalogoCanais(
+                    todosOrdenados = canais.sortedBy { it.nomeNormalizado },
+                    semAdulto = canais.filterNot { it.categoria == "Adulto" }
+                        .sortedBy { it.nomeNormalizado },
+                    porCategoria = porCategoria,
+                    abas = listOf("Todos") + ordenadas
+                )
             }
 
             runOnUiThread {
-                result.onSuccess { canais ->
-                    if (canais.isEmpty()) {
-                        status.setText(R.string.lista_vazia)
-                    } else {
-                        status.visibility = View.GONE
-                        todosCanais = canais
-                        montarCategorias()
-                        channelList.requestFocus()
-                    }
-                }.onFailure {
-                    status.setText(R.string.lista_erro)
+                if (catalogo != null) {
+                    status.visibility = View.GONE
+                    montarCategorias(catalogo)
+                    channelList.requestFocus()
+                } else {
+                    status.setText(
+                        if (result.isSuccess) R.string.lista_vazia else R.string.lista_erro
+                    )
                 }
             }
         }
@@ -182,18 +202,11 @@ class TvActivity : AppCompatActivity() {
         return if (encoding.contains("gzip", ignoreCase = true)) GZIPInputStream(stream) else stream
     }
 
-    private fun montarCategorias() {
-        canaisPorCategoria = todosCanais.groupBy { it.categoria }
-        canaisSemAdulto = todosCanais.filterNot { it.categoria == "Adulto" }
-        val presentes = canaisPorCategoria.keys.toList()
-        val ordenadas = presentes.sortedWith(
-            compareBy<String> {
-                val pos = M3uParser.ordemCategorias.indexOf(it)
-                if (pos >= 0) pos else M3uParser.ordemCategorias.size
-            }.thenBy { it }
-        )
-        val abas = listOf("Todos") + ordenadas
-        categoryTabs.adapter = CategoriesAdapter(abas) { selecionarCategoria(it) }
+    private fun montarCategorias(catalogo: CatalogoCanais) {
+        todosCanais = catalogo.todosOrdenados
+        canaisSemAdulto = catalogo.semAdulto
+        canaisPorCategoria = catalogo.porCategoria
+        categoryTabs.adapter = CategoriesAdapter(catalogo.abas) { selecionarCategoria(it) }
         filtrarCategoria("Todos")
     }
 
@@ -212,8 +225,32 @@ class TvActivity : AppCompatActivity() {
             categoria == "Todos" && adultoDesbloqueado -> todosCanais
             categoria == "Todos" -> canaisSemAdulto
             else -> canaisPorCategoria[categoria].orEmpty()
-        }.sortedBy { it.nomeNormalizado }
-        channelList.adapter = ChannelsAdapter(canais) { tocar(it) }
+        }
+        atualizarListaCanais(canais)
+        restaurarFocoNasTabs()
+    }
+
+    private fun atualizarListaCanais(canais: List<Channel>) {
+        val adapter = channelList.adapter as? ChannelsAdapter
+        if (adapter == null) {
+            channelList.adapter = ChannelsAdapter(canais) { tocar(it) }
+        } else {
+            adapter.atualizar(canais)
+        }
+    }
+
+    // A troca de lista relayout o painel e pode derrubar o foco da
+    // aba para o primeiro canal; devolve o foco à aba selecionada,
+    // exceto se o usuário desceu para a lista de propósito.
+    private fun restaurarFocoNasTabs() {
+        if (!categoryTabs.hasFocus()) return
+        categoryTabs.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            if (sidePanel.visibility != View.VISIBLE || categoryTabs.hasFocus()) return@postDelayed
+            if (System.currentTimeMillis() - ultimoDescerDasTabs < 400) return@postDelayed
+            val pos = (categoryTabs.adapter as? CategoriesAdapter)?.selectedPos ?: return@postDelayed
+            categoryTabs.findViewHolderForAdapterPosition(pos)?.itemView?.requestFocus()
+        }, 150)
     }
 
     private fun pedirPinAdulto() {
@@ -324,6 +361,12 @@ class TvActivity : AppCompatActivity() {
         if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_BACK) {
             processarVoltar()
             return true
+        }
+        if (event.action == KeyEvent.ACTION_DOWN &&
+            event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN &&
+            categoryTabs.hasFocus()
+        ) {
+            ultimoDescerDasTabs = System.currentTimeMillis()
         }
         if (event.action == KeyEvent.ACTION_DOWN &&
             event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN &&
