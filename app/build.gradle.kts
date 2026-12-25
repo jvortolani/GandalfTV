@@ -15,8 +15,8 @@ android {
         applicationId = "com.centraltv.launcher"
         minSdk = 25
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.9"
+        versionCode = 10
+        versionName = "0.10"
     }
 
     flavorDimensions += "edition"

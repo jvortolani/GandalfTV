@@ -1,8 +1,8 @@
 {
-  "versionCode": 9,
-  "versionName": "0.9",
-  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.9/GandalfTV-debug.apk",
-  "size": 8807060,
-  "sha256": "008ffac397b51c0f7862ee6405d34f0a154d5d4ca138d3b5d547c590cfaafa2e",
-  "notes": "Reconexao transparente do stream (sem tela preta) e novas fontes 'Canais (provedor 1/2)': cada aparelho pode usar um painel diferente e dividir a cota de conexoes."
+  "versionCode": 10,
+  "versionName": "0.10",
+  "apkUrl": "https://github.com/jvortolani/GandalfTV/releases/download/v0.10/GandalfTV-debug.apk",
+  "size": 8807196,
+  "sha256": "fb3b7a4b1a5b2df7fe4adc95a5cebdcdbe5da5e0ad17dd71f88cf167fcdd1b41",
+  "notes": "TV ao vivo ocultada por ora (limite de 1 conexao por conta); app fica com Filmes e Series. Tela nao entra mais em protecao durante a reproducao."
 }

@@ -19,6 +19,7 @@
             android:textSize="26sp"
             android:textStyle="bold" />
 
+        <!-- Fontes servem para os canais de TV ao vivo, ocultados por ora. -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -26,7 +27,8 @@
             android:text="@string/fontes_titulo"
             android:textColor="@color/text"
             android:textSize="17sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/fonteAtivaInfo"
@@ -34,14 +36,16 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:textColor="@color/text_dim"
-            android:textSize="13sp" />
+            android:textSize="13sp"
+            android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/fontesList"
             android:layout_width="match_parent"
             android:layout_height="190dp"
             android:layout_marginTop="10dp"
-            android:clipToPadding="false" />
+            android:clipToPadding="false"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -52,6 +56,7 @@
                 android:id="@+id/btnAdicionarFonte"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:visibility="gone"
                 android:layout_marginEnd="12dp"
                 android:background="@drawable/category_bg"
                 android:clickable="true"

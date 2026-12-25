@@ -95,6 +95,9 @@ class FilmesSeriesActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_midia)
 
+        // Sem toque no controle durante o filme, a TV abriria a
+        // proteção de tela; a flag a mantém acordada nesta Activity.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_FULLSCREEN or
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
